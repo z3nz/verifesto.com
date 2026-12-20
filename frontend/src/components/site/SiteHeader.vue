@@ -9,7 +9,7 @@ import { RouterLink } from 'vue-router'
         Verifesto <span class="hidden min-[400px]:inline">Studios</span>
       </RouterLink>
       <nav aria-label="Main" class="flex items-center gap-1 sm:gap-2">
-        <RouterLink to="/portfolio" class="site-nav-link">Work</RouterLink>
+        <RouterLink to="/portfolio" class="site-nav-link">Portfolio</RouterLink>
         <RouterLink to="/" class="site-nav-cta">Start a project</RouterLink>
       </nav>
     </div>

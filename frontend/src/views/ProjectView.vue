@@ -25,7 +25,7 @@ usePageMeta(() => project.value && projectMeta(project.value))
       <div class="site-container pt-8 sm:pt-12">
         <RouterLink to="/portfolio" class="back-link">
           <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M14.25 9H3.75M3.75 9L8.25 4.5M3.75 9L8.25 13.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          All work
+          Portfolio
         </RouterLink>
 
         <header class="mt-8 max-w-3xl animate-fade-in-up">
@@ -74,12 +74,12 @@ usePageMeta(() => project.value && projectMeta(project.value))
         </section>
       </div>
 
-      <nav v-if="around.prev" aria-label="More work" class="site-container mt-20 grid gap-4 sm:grid-cols-2">
-        <RouterLink :to="`/portfolio/${around.prev.slug}`" class="neighbour-link">
+      <nav v-if="around.next" aria-label="More projects" class="site-container mt-20 grid gap-4 sm:grid-cols-2">
+        <RouterLink v-if="around.prev" :to="`/portfolio/${around.prev.slug}`" class="neighbour-link">
           <span class="text-xs uppercase tracking-[0.14em] text-ink-muted">Previous</span>
           <span class="font-display text-2xl text-ink">{{ around.prev.name }}</span>
         </RouterLink>
-        <RouterLink :to="`/portfolio/${around.next.slug}`" class="neighbour-link sm:text-right">
+        <RouterLink :to="`/portfolio/${around.next.slug}`" class="neighbour-link sm:text-right sm:col-start-2">
           <span class="text-xs uppercase tracking-[0.14em] text-ink-muted">Next</span>
           <span class="font-display text-2xl text-ink">{{ around.next.name }}</span>
         </RouterLink>

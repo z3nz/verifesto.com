@@ -1,6 +1,5 @@
 ---
 slug: shoutking
-draft: true
 order: 1
 name: ShoutKing
 pitch: An iPhone app that listens as you pray the Rosary aloud and follows you word by word.
@@ -47,7 +46,7 @@ shots:
 
 ## Who it's for
 
-Learning the Rosary means holding a lot of words in your head while your hands are busy with the beads. Most prayer apps either play audio at you or make you tap to move on. ShoutKing is for Catholics, people preparing to join the Church and anyone building a daily prayer habit who wants to pray out loud and have the app keep up with them.
+Learning the Rosary means holding a lot of words in your head while your hands are busy with the beads. Most prayer apps either play audio at you or make you tap to move on. ShoutKing is for Catholics and Christians who want to pray out loud and have the app keep up with them.
 
 ## How it's built
 

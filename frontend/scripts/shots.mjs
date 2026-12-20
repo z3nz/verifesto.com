@@ -40,7 +40,7 @@ async function copyFile({ from, to, width = 780 }, outDir) {
   console.log(`  ${from} -> ${to}`)
 }
 
-function ogHtml({ name, pitch, image }) {
+function ogHtml({ name, pitch, image, kind = 'phone' }) {
   return `<!DOCTYPE html><html><head>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400&family=Inter:wght@500;600&display=block" rel="stylesheet">
 <style>
@@ -55,11 +55,13 @@ function ogHtml({ name, pitch, image }) {
   p { font-size: 26px; line-height: 1.4; color: rgba(255,255,255,.72); margin-top: 22px; max-width: 620px; }
   .img { width: 380px; height: 520px; border-radius: 28px; overflow: hidden; flex: none;
          border: 1px solid rgba(255,255,255,.12); box-shadow: 0 30px 80px rgba(0,0,0,.45); }
-  .img img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
-</style></head><body>
+  .img img { width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+  .img.desktop { width: 640px; height: 400px; border-radius: 16px; margin-right: -180px; }
+  body.wide .text { max-width: 560px; }
+</style></head><body class="${kind === 'desktop' ? 'wide' : ''}">
   <div class="text"><div class="mark">Verifesto Studios</div><div class="rule"></div>
     <h1>${name}</h1>${pitch ? `<p>${pitch}</p>` : ''}</div>
-  ${image ? `<div class="img"><img src="${image}"></div>` : ''}
+  ${image ? `<div class="img ${kind}"><img src="${image}"></div>` : ''}
 </body></html>`
 }
 
@@ -84,9 +86,11 @@ try {
     if (fm.shots?.web) await capture(browser, fm.shots.web, outDir)
     for (const f of fm.shots?.files ?? []) await copyFile(f, outDir)
     const ogImage = fm.og_image ?? fm.cover?.src
+    const ogKind = fm.og_image ? 'desktop' : (fm.cover?.kind ?? 'desktop')
     await og(browser, join(PUBLIC, 'og', `${fm.slug}.png`), {
       name: fm.name,
       pitch: fm.pitch,
+      kind: ogKind,
       image: ogImage ? `data:image/webp;base64,${readFileSync(join(PUBLIC, ogImage)).toString('base64')}` : null,
     })
   }
