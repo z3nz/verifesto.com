@@ -1,7 +1,6 @@
 <script setup>
 import { RouterLink } from 'vue-router'
 import ShotImage from './ShotImage.vue'
-import StackChips from './StackChips.vue'
 
 defineProps({ project: { type: Object, required: true }, eager: { type: Boolean, default: false } })
 </script>
@@ -19,7 +18,6 @@ defineProps({ project: { type: Object, required: true }, eager: { type: Boolean,
         <h2 class="font-display text-2xl sm:text-3xl font-light text-ink tracking-tight">{{ project.name }}</h2>
         <p class="mt-2 text-ink-muted leading-relaxed">{{ project.pitch }}</p>
       </div>
-      <StackChips :items="project.stack" :max="4" />
       <div class="mt-auto pt-2 flex flex-wrap gap-3">
         <RouterLink :to="`/portfolio/${project.slug}`" class="btn-primary btn-sm">
           Read more<span class="sr-only"> about {{ project.name }}</span>

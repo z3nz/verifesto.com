@@ -42,7 +42,7 @@ Today the site does neither. It is blank.
 | Path | What it is |
 |---|---|
 | `/` | Unchanged for now: the existing storybook intake form stays the home page (decided 2026-12-20). Add only a small link to `/portfolio`. |
-| `/portfolio` | Every project as a card: name, one-line pitch, hero image, stack chips, "Visit site" and "Read more". |
+| `/portfolio` | Every project as a card: name, one-line pitch, hero image, "Visit site" and "Read more". |
 | `/portfolio/<slug>` | Detail page (section 5). |
 | `/services` | Website rebuilds and monthly care for small businesses; web and mobile apps; Vue 2 to 3 upgrades. No prices yet: pricing needs research and may be case by case, so the page ends in "Get a quote". |
 | `/portal/login`, `/portal`, `/portal/project/:id` | Existing portal, rebuilt per section 6. |
@@ -61,7 +61,7 @@ All pages work at 360px wide, meet WCAG 2.2 AA contrast, and have their own titl
 | `booksor` | Booksor: free Bible reader with full-text search | booksor.com | Astro, Svelte, TypeScript, Cloudflare |
 
 ### Card (on `/portfolio`)
-Hero image or phone mockup, name, one-line pitch, status ("Live", "On the App Store", "In progress"), up to 4 stack chips, buttons "Visit" (external) and "Read more" (detail page).
+Hero image or phone mockup, name, one-line pitch, status ("Live", "On the App Store", "In progress"), buttons "Visit" (external) and "Read more" (detail page).
 
 ### Detail page (`/portfolio/<slug>`)
 1. Hero: name, pitch, primary button to the live product, App Store badge if relevant.
@@ -155,6 +155,7 @@ Decided 2026-12-20:
 - Slug for Screencrab: `/portfolio/screencrabme`. The others use their names: `shoutking`, `booksor`.
 - Lead emails are sent by Adam from adam@verifesto.com (or a personal address).
 - Pricing: not set; needs research and may be case by case.
+- Portfolio cards have no stack chips; the stack shows only on the detail page (decided 2026-12-20).
 
 - Until the V3 backend is live, a failed intake submission opens a prefilled email to adam@verifesto.com instead (decided 2026-12-20).
 - No daily uptime check: the outage came from turning Railway off, and moving everything to Cloudflare removes that dependency.
