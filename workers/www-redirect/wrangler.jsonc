@@ -1,0 +1,9 @@
+// Redirects www.verifesto.com to the apex. Deploy from frontend/:
+//   pnpm exec wrangler deploy -c ../workers/www-redirect/wrangler.jsonc
+{
+  "name": "verifesto-www-redirect",
+  "main": "index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "routes": [{ "pattern": "www.verifesto.com", "custom_domain": true }]
+}
