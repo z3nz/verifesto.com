@@ -1,6 +1,5 @@
 ---
 slug: booksor
-draft: true
 order: 3
 name: Booksor
 pitch: A free, fast Bible website with full-text search, in 16 translations and 14 languages.
