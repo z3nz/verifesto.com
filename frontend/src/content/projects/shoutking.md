@@ -50,6 +50,4 @@ Learning the Rosary means holding a lot of words in your head while your hands a
 
 ## How it's built
 
-ShoutKing is a React Native app built with Expo and written in TypeScript. Speech recognition uses Apple's on-device speech engine, new in iOS 26. No existing React Native library could stream it live from the microphone, so the app has its own native module in Swift, which also manages the microphone, text-to-speech and the chime between phrases so they never get in each other's way.
-
-The matching engine is plain TypeScript with its own test suite, tuned against recordings of real prayer sessions, including a full decade of Hail Marys. Prayer history, when turned on, is kept in SQLite on the phone. There is no server: everything runs on the iPhone.
+ShoutKing is a React Native app for iPhone, with its own Swift module for on-device speech recognition and a matching engine tuned on real prayer sessions. Everything runs on the phone; there is no server.

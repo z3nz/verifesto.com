@@ -51,6 +51,4 @@ Many Bible websites are slow, full of ads or keep asking you to install an app. 
 
 ## How it's built
 
-Every chapter in every translation is its own static page, about 19,000 in all, built ahead of time with Astro from a SQLite database of the texts. The interactive pieces, such as search, the reader settings and the read-aloud player, are small Svelte components, all in TypeScript. Pages change without a full reload, so read-aloud keeps playing as you move between chapters.
-
-Search runs in a Web Worker in the browser, so there is no search server and no cost per search. The site is hosted on Cloudflare's free tier. Its limit of 20,000 files per site is handled by giving each language its own small Worker, and the narration is served from Cloudflare R2. Tests check search quality, the reference parser and every language, and a failing test stops the deploy.
+Booksor is a static site built with Astro and Svelte: every chapter is its own fast-loading page, and search runs in the browser, so there is no server to pay for. It is hosted on Cloudflare.

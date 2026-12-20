@@ -51,6 +51,4 @@ When a tester or a client finds a bug, the report that reaches the developer is 
 
 ## How it's built
 
-Screencrab.me is three apps in one repository. The Chrome extension is built with WXT and Vue 3, the web app with Vue 3, Pinia and Vue Router, and the public site with Astro. They share one library of Vue components, so the annotation editor and the report viewer are the same everywhere. Everything is plain JavaScript, type-checked in the editor with JSDoc.
-
-The backend is Django with Django REST framework, Postgres and Celery for background work, such as sending email and processing recordings with ffmpeg. Screenshots and recordings live in Cloudflare R2, which charges nothing to download video. The whole thing runs on one small server with Docker Compose, with Playwright tests that drive both the web app and the extension. Subscriptions are handled by Paddle.
+Screencrab.me is a Chrome extension and a web app built with Vue 3, sharing one set of components, on a Django backend. Screenshots and recordings are kept in private cloud storage.
