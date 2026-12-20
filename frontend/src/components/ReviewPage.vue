@@ -1,6 +1,6 @@
 <script setup>
 import { useIntakeForm } from '../composables/useIntakeForm.js'
-const { formData, isSubmitting, submitError, submit, goTo } = useIntakeForm()
+const { formData, isSubmitting, submitError, fallbackMailto, submit, goTo } = useIntakeForm()
 </script>
 
 <template>
@@ -65,7 +65,13 @@ const { formData, isSubmitting, submitError, submit, goTo } = useIntakeForm()
           role="alert"
           style="color: #8b3232; background-color: rgba(196, 80, 80, 0.07); border: 1px solid rgba(196, 80, 80, 0.15);"
         >
-          {{ submitError }}
+          <p>{{ submitError }}</p>
+          <a
+            v-if="fallbackMailto"
+            :href="fallbackMailto"
+            class="inline-block mt-3 font-medium underline underline-offset-2"
+            style="color: #8b3232;"
+          >Email my story to Verifesto</a>
         </div>
 
         <!-- Submit -->

@@ -5,7 +5,7 @@ import { useAuth } from '../composables/useAuth.js'
 
 const router = useRouter()
 const route = useRoute()
-const { login } = useAuth()
+const { login, unavailable } = useAuth()
 
 const email = ref('')
 const password = ref('')
@@ -36,6 +36,16 @@ async function onSubmit() {
         <h1 class="font-display text-3xl text-ink leading-tight">Client Portal</h1>
         <p class="font-body text-sm text-ink-muted mt-3">Sign in to view your projects and demos.</p>
       </header>
+
+      <div
+        v-if="unavailable"
+        class="mb-5 text-sm px-4 py-3 rounded-xl font-body leading-relaxed bg-surface-2 border border-border text-ink"
+        role="status"
+      >
+        The client portal is temporarily unavailable. Please try again a little later, or email
+        <a href="mailto:hello@verifesto.com" class="text-verity hover:text-verity-deep underline">hello@verifesto.com</a>
+        and we'll help.
+      </div>
 
       <form
         @submit.prevent="onSubmit"

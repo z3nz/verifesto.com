@@ -1,6 +1,20 @@
-const API_BASE = import.meta.env.DEV ? '/api' : 'https://api.verifesto.com/api'
+// Same origin by default: the API will live at verifesto.com/api/* on the
+// Cloudflare Worker that serves the site. Override with VITE_API_BASE.
+const API_BASE = import.meta.env.VITE_API_BASE ?? '/api'
+
+export const UNREACHABLE_MESSAGE = "We couldn't reach our server. Please try again in a little while."
+
+function apiError(message, status, body = null) {
+  const err = new Error(message)
+  err.status = status
+  err.body = body
+  // status 0: no usable answer (network failure, or something that isn't our API)
+  err.unreachable = status === 0
+  return err
+}
 
 function readCookie(name) {
+  if (typeof document === 'undefined') return null
   const match = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/([.$?*|{}()[\]\\/+^])/g, '\\$1') + '=([^;]*)'))
   return match ? decodeURIComponent(match[1]) : null
 }
@@ -15,24 +29,38 @@ async function request(path, { method = 'GET', body, headers = {} } = {}) {
     if (csrf) finalHeaders['X-CSRFToken'] = csrf
   }
 
-  const response = await fetch(`${API_BASE}${path}`, {
-    method,
-    headers: finalHeaders,
-    credentials: 'include',
-    body: body === undefined ? undefined : JSON.stringify(body),
-  })
+  let response
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      method,
+      headers: finalHeaders,
+      credentials: 'include',
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    throw apiError(UNREACHABLE_MESSAGE, 0)
+  }
 
   if (response.status === 204) return null
 
+  // Anything that isn't JSON (an HTML fallback page, a proxy error) means the
+  // API isn't there to answer.
+  const contentType = response.headers.get('content-type') || ''
   const text = await response.text()
-  const data = text ? JSON.parse(text) : null
+  let data = null
+  if (text) {
+    if (!contentType.includes('json')) throw apiError(UNREACHABLE_MESSAGE, 0)
+    try {
+      data = JSON.parse(text)
+    } catch {
+      throw apiError(UNREACHABLE_MESSAGE, 0)
+    }
+  }
 
   if (!response.ok) {
+    if (response.status >= 500) throw apiError(UNREACHABLE_MESSAGE, 0, data)
     const message = data?.detail || data?.message || `Request failed (${response.status}).`
-    const err = new Error(message)
-    err.status = response.status
-    err.body = data
-    throw err
+    throw apiError(message, response.status, data)
   }
   return data
 }

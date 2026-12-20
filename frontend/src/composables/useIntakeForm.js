@@ -18,7 +18,25 @@ const state = reactive({
   errors: {},
   isSubmitting: false,
   submitError: '',
+  // mailto: link with the inquiry filled in, offered when submitting fails
+  fallbackMailto: '',
 })
+
+export const INQUIRY_EMAIL = 'adam@verifesto.com'
+
+export function buildInquiryMailto(data) {
+  const lines = [
+    `Name: ${data.fullName || ''}`,
+    `Email: ${data.email || ''}`,
+  ]
+  if (data.phone) lines.push(`Phone: ${data.phone}`)
+  if (data.company) lines.push(`Company: ${data.company}`)
+  if (data.ndaRequested) lines.push('Mutual NDA requested: yes')
+  lines.push('', 'My vision:', data.vision || '')
+
+  const subject = `Project inquiry from ${(data.fullName || '').trim() || 'the website'}`
+  return `mailto:${INQUIRY_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\n'))}`
+}
 
 function countSentences(text) {
   const trimmed = text.trim()
@@ -57,6 +75,7 @@ export function useIntakeForm() {
   const errors = computed(() => state.errors)
   const isSubmitting = computed(() => state.isSubmitting)
   const submitError = computed(() => state.submitError)
+  const fallbackMailto = computed(() => state.fallbackMailto)
   const direction = computed(() => state.direction)
 
   const formPageIndex = computed(() => {
@@ -71,6 +90,7 @@ export function useIntakeForm() {
     state.direction = toIndex > fromIndex ? 'forward' : 'back'
     state.errors = {}
     state.submitError = ''
+    state.fallbackMailto = ''
     state.currentPage = page
   }
 
@@ -78,6 +98,7 @@ export function useIntakeForm() {
     state.direction = 'book-open'
     state.errors = {}
     state.submitError = ''
+    state.fallbackMailto = ''
     state.currentPage = 'welcome'
   }
 
@@ -95,6 +116,7 @@ export function useIntakeForm() {
       state.direction = 'forward'
       state.errors = {}
       state.submitError = ''
+      state.fallbackMailto = ''
       state.currentPage = PAGES[idx + 1]
     }
   }
@@ -105,6 +127,7 @@ export function useIntakeForm() {
       state.direction = 'back'
       state.errors = {}
       state.submitError = ''
+      state.fallbackMailto = ''
       state.currentPage = PAGES[idx - 1]
     }
   }
@@ -112,13 +135,17 @@ export function useIntakeForm() {
   async function submit() {
     state.isSubmitting = true
     state.submitError = ''
+    state.fallbackMailto = ''
     try {
       await submitInquiry(state.formData)
       state.direction = 'forward'
       state.errors = {}
       state.currentPage = 'confirmation'
     } catch (err) {
-      state.submitError = err.message || 'Something went wrong. Please try again.'
+      state.submitError = err?.unreachable
+        ? "Our form couldn't reach us just now, but your story isn't lost. Send it by email instead: we've filled it in for you."
+        : `${err?.message || 'Something went wrong.'} You can also send it by email instead: we've filled it in for you.`
+      state.fallbackMailto = buildInquiryMailto(state.formData)
     } finally {
       state.isSubmitting = false
     }
@@ -135,6 +162,7 @@ export function useIntakeForm() {
     state.formData.ndaRequested = false
     state.errors = {}
     state.submitError = ''
+    state.fallbackMailto = ''
     state.isSubmitting = false
   }
 
@@ -153,6 +181,7 @@ export function useIntakeForm() {
     errors,
     isSubmitting,
     submitError,
+    fallbackMailto,
     direction,
     formPageIndex,
     totalFormPages,

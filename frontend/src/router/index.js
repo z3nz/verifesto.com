@@ -8,19 +8,19 @@ const PortalProject = () => import('../views/PortalProject.vue')
 
 const routes = [
   { path: '/', name: 'intake', component: IntakeView },
-  { path: '/portal/login', name: 'portal-login', component: PortalLogin },
+  { path: '/portal/login', name: 'portal-login', component: PortalLogin, meta: { portal: true } },
   {
     path: '/portal',
     name: 'portal-dashboard',
     component: PortalDashboard,
-    meta: { requiresAuth: true },
+    meta: { portal: true, requiresAuth: true },
   },
   {
     path: '/portal/project/:id',
     name: 'portal-project',
     component: PortalProject,
     props: true,
-    meta: { requiresAuth: true },
+    meta: { portal: true, requiresAuth: true },
   },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
@@ -30,7 +30,11 @@ const router = createRouter({
   routes,
 })
 
+// Only portal routes wait for the session check. Public pages never touch the
+// API, so they render even when it is down.
 router.beforeEach(async (to) => {
+  if (!to.meta.portal) return
+
   const { ensureLoaded, isAuthenticated } = useAuth()
   await ensureLoaded()
 

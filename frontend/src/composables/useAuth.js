@@ -3,17 +3,19 @@ import { api } from '../services/api.js'
 
 const user = ref(null)
 const ready = ref(false)
+// True when the last check could not reach the API at all (as opposed to a
+// clean "not logged in"), so the portal can say so instead of failing silently.
+const unavailable = ref(false)
 let inflight = null
 
+// Never throws: any failure to check the session means "logged out".
 async function refresh() {
   try {
     user.value = await api.get('/portal/me/')
+    unavailable.value = false
   } catch (err) {
-    if (err.status === 401 || err.status === 403) {
-      user.value = null
-    } else {
-      throw err
-    }
+    user.value = null
+    unavailable.value = !(err?.status === 401 || err?.status === 403)
   } finally {
     ready.value = true
   }
@@ -27,15 +29,24 @@ export function useAuth() {
   }
 
   async function login(email, password) {
-    const data = await api.post('/portal/login/', { email, password })
-    user.value = data
-    ready.value = true
-    return data
+    try {
+      const data = await api.post('/portal/login/', { email, password })
+      user.value = data
+      unavailable.value = false
+      return data
+    } catch (err) {
+      if (err?.unreachable) unavailable.value = true
+      throw err
+    } finally {
+      ready.value = true
+    }
   }
 
   async function logout() {
     try {
       await api.post('/portal/logout/')
+    } catch {
+      // Logged out locally either way.
     } finally {
       user.value = null
       ready.value = true
@@ -45,6 +56,7 @@ export function useAuth() {
   return {
     user,
     ready,
+    unavailable,
     isAuthenticated: computed(() => !!user.value),
     ensureLoaded,
     refresh,
