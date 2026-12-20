@@ -7,6 +7,9 @@ export default defineConfig({
     vue(),
     tailwindcss(),
   ],
+  test: {
+    include: ['tests/unit/**/*.test.js'],
+  },
   server: {
     proxy: {
       '/api': {

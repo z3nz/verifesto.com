@@ -33,3 +33,7 @@ Thumbs.db
 venv/
 .venv/
 .venv/
+
+# Test output
+test-results/
+playwright-report/
