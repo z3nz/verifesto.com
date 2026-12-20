@@ -81,22 +81,22 @@ Screenshots are taken with Playwright from the live sites at fixed sizes (1440x9
 
 ### Flow
 1. Paloma finds and researches a lead (see the paloma-lead-gen project). Adam and Claude then build the demo together in a focused session; demos are not generated automatically for now.
-2. Paloma runs `create-lead` with the business name, its published email and the demo folder. This creates a portal account, uploads the demo, and prints the login and a one-time password.
+2. Paloma runs `create-lead` with the business name, its published email and one or more demo folders, each with a short name ("Concept A: warm and classic"). This creates a portal account, uploads the demos, and prints the login and a one-time password. `add-demo` adds another concept to an existing lead later.
 3. Paloma puts a draft email in Adam's Gmail drafts (sent from adam@verifesto.com, or Adam's personal address) with the login link, email and password, plus a screenshot of the demo (and of the current site only if something on it is visibly broken). **Adam reads and sends it.** Nothing is sent automatically.
-4. The lead logs in and sees their demo full screen, with a slim Verifesto bar: "A concept by Verifesto Studios for <Business>", a "Reply to Adam" button and a "Remove this demo" link.
+4. The lead logs in. With one demo, it opens straight away; with several, they first see the concepts side by side (name, screenshot, one line each) and pick one, and can switch between them without going back. Each demo shows full screen, with a slim Verifesto bar: "A concept by Verifesto Studios for <Business>", a "Reply to Adam" button and a "Remove this demo" link.
 5. Adam sees in the morning digest who logged in and when, so Adam can follow up.
 
 ### Rules
 - **Demos are private.** Demo files are served only to a logged-in account that owns them. No public URLs; the iframe must not point at a public link.
 - Every portal and demo response sends `X-Robots-Tag: noindex, nofollow`, and `robots.txt` disallows `/portal`.
-- A demo expires after 30 days (the login still works and shows "This demo has expired, reply to see it again").
-- "Remove this demo" deletes it and its account within a day, and adds the business to Paloma's never-contact list.
+- A lead can have several demos (concepts). Each demo expires 30 days after it was added (the login still works and shows "This demo has expired, reply to see it again").
+- "Remove this demo" offers two choices: remove only this concept, or remove all of them and the account. Removing everything deletes the files and account within a day and adds the business to Paloma's never-contact list.
 - Passwords: random, 4 words, stored hashed. The lead can change it. Login is rate limited.
 - The demo uses the business's own public information (name, menu, hours, photos from their site) and says clearly that it is a concept, not affiliated with or endorsed by them.
 - Log only: account id, login time, demo viewed. No tracking scripts.
 
 ### Data
-`Lead` (business name, email, source of the email, town, created), `Demo` (lead, files location, created, expires, removed), `Visit` (lead, time). Clients who sign later reuse the same account.
+`Lead` (business name, email, source of the email, town, created), `Demo` (lead, name, one-line description, cover screenshot, files location, sort order, created, expires, removed; many per lead), `Visit` (lead, demo, time). Clients who sign later reuse the same account.
 
 ## 7. Overhaul and fixes
 
@@ -131,7 +131,7 @@ Lead and demo creation (`create-lead`) is a small Node script that calls the API
 1. Every public page renders content with the API turned off.
 2. Playwright passes on all public pages at 360px and 1440px with zero console errors.
 3. `/portfolio` lists every project; each detail page has a working live link and at least 2 screenshots.
-4. A lead created with `create-lead` can log in, see only their demo, and cannot fetch another lead's demo files (tested).
+4. A lead created with `create-lead` can log in, see all of their demos and only theirs, switch between them, and cannot fetch another lead's demo files (tested).
 5. Demo and portal responses carry `noindex`; an expired demo shows the expired message; "Remove this demo" removes files and account.
 6. Intake form submission stores the inquiry and sends both emails.
 7. Lighthouse on phone: performance 90+, accessibility 95+ for `/portfolio` and one detail page.
@@ -141,7 +141,7 @@ Lead and demo creation (`create-lead`) is a small Node script that calls the API
 1. **V1: Back online.** Fix the auth blocking, error states (intake falls back to a prefilled email) and tests. Site renders without an API.
 2. **V2: Portfolio.** `/portfolio`, detail pages for the three projects, screenshots script, services, privacy, and a small portfolio link on the existing home page.
 3. **V3: Backend on Cloudflare.** Worker API, D1 and R2; intake form and its emails work again; Django retired.
-4. **V4: Lead demo portal.** Accounts, private demo hosting, `create-lead`, visit log, expiry and removal.
+4. **V4: Lead demo portal.** Accounts, private hosting for one or more demos per lead, `create-lead`, visit log, expiry and removal.
 5. **V5: Up to date.** Package upgrades, CI, font self-hosting, Lighthouse targets.
 
 V1 and V2 do not need any backend and can ship first.
@@ -162,6 +162,7 @@ Decided 2026-12-20:
 - Portfolio and new pages match the existing storybook style (Fraunces, Inter, cream surface, verity blue).
 - No old intake data to export: the Railway Postgres never held any.
 - Tooling: pnpm, Vitest and Playwright, on current releases.
+- A lead can be shown several concepts (demos), not just one.
 - The never-contact list lives in paloma-lead-gen. How the portal's "Remove this demo" feeds it is to be settled in V4.
 
 Open:
