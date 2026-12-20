@@ -1,10 +1,9 @@
 ---
 slug: screencrabme
-draft: true
 order: 2
-name: Screencrab
+name: Screencrab.me
 pitch: A Chrome extension and web app that turns “it’s broken” into a bug report developers can act on.
-description: Screencrab captures a screenshot or recording with the console errors and network requests behind it, then files an issue for every bug in the tracker your team already uses. Built by Verifesto Studios.
+description: Screencrab.me captures a screenshot or recording with the console errors and network requests behind it, then files an issue for every bug in the tracker your team already uses. Built by Verifesto Studios.
 status: Live
 platform: Chrome extension and web app
 stack: [Vue 3, Django, Chrome extension, Cloudflare R2]
@@ -48,10 +47,10 @@ shots:
 
 ## Who it's for
 
-When a tester or a client finds a bug, the report that reaches the developer is often a sentence and a blurry screenshot, and the useful part, what the browser was doing at the time, is gone. Screencrab is for QA testers, agencies and product teams who want every bug report to arrive with the evidence attached, in the tracker the developers already use.
+When a tester or a client finds a bug, the report that reaches the developer is often a sentence and a blurry screenshot, and the useful part, what the browser was doing at the time, is gone. Screencrab.me is for QA testers, agencies and product teams who want every bug report to arrive with the evidence attached, in the tracker the developers already use.
 
 ## How it's built
 
-Screencrab is three apps in one repository. The Chrome extension is built with WXT and Vue 3, the web app with Vue 3, Pinia and Vue Router, and the public site with Astro. They share one library of Vue components, so the annotation editor and the report viewer are the same everywhere. Everything is plain JavaScript, type-checked in the editor with JSDoc.
+Screencrab.me is three apps in one repository. The Chrome extension is built with WXT and Vue 3, the web app with Vue 3, Pinia and Vue Router, and the public site with Astro. They share one library of Vue components, so the annotation editor and the report viewer are the same everywhere. Everything is plain JavaScript, type-checked in the editor with JSDoc.
 
 The backend is Django with Django REST framework, Postgres and Celery for background work, such as sending email and processing recordings with ffmpeg. Screenshots and recordings live in Cloudflare R2, which charges nothing to download video. The whole thing runs on one small server with Docker Compose, with Playwright tests that drive both the web app and the extension. Subscriptions are handled by Paddle.

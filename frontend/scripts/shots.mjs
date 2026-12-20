@@ -2,6 +2,9 @@
 // Refreshes portfolio images from each project's `shots` front matter:
 //   shots:
 //     web: https://example.com     -> desktop.webp (1440x900), phone.webp (390x844 @2x)
+//     web:                         -> or several pages, each with a name suffix
+//       - { url: https://example.com/a, name: a }   -> desktop-a.webp, phone-a.webp
+//       - { url: …, name: search, fill: { selector: input, text: "words" } }  types first
 //     files:                       -> local images (e.g. App Store screenshots), resized
 //       - { from: ~/Projects/x/shot.png, to: app-home.webp }
 // Also renders the 1200x630 Open Graph images in public/og/.
@@ -16,15 +19,24 @@ const PUBLIC = join(ROOT, 'public')
 const only = process.argv.slice(2)
 const expand = (p) => p.replace(/^~(?=\/)/, homedir())
 
-async function capture(browser, url, outDir) {
+// `name` is a suffix: '' gives desktop.webp and phone.webp, 'chapter' gives
+// desktop-chapter.webp and phone-chapter.webp.
+async function capture(browser, url, outDir, name = '', fill = null) {
+  const suffix = name ? `-${name}` : ''
   const shots = [
-    { file: 'desktop.webp', viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
-    { file: 'phone.webp', viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+    { file: `desktop${suffix}.webp`, viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
+    { file: `phone${suffix}.webp`, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
   ]
   for (const { file, ...options } of shots) {
     const context = await browser.newContext({ ...options, reducedMotion: 'reduce', colorScheme: 'light' })
     const page = await context.newPage()
     await page.goto(url, { waitUntil: 'networkidle' })
+    if (fill) {
+      // e.g. type a search, to show results
+      await page.locator(fill.selector).first().click()
+      await page.locator(fill.selector).first().pressSequentially(fill.text, { delay: 40 })
+      await page.waitForTimeout(fill.wait ?? 1500)
+    }
     await page.waitForTimeout(1000)
     const png = await page.screenshot()
     await sharp(png).webp({ quality: 82 }).toFile(join(outDir, file))
@@ -83,7 +95,8 @@ try {
     console.log(fm.slug)
     const outDir = join(PUBLIC, 'portfolio', fm.slug)
     mkdirSync(outDir, { recursive: true })
-    if (fm.shots?.web) await capture(browser, fm.shots.web, outDir)
+    const pages = typeof fm.shots?.web === 'string' ? [{ url: fm.shots.web }] : (fm.shots?.web ?? [])
+    for (const { url, name, fill } of pages) await capture(browser, url, outDir, name, fill)
     for (const f of fm.shots?.files ?? []) await copyFile(f, outDir)
     const ogImage = fm.og_image ?? fm.cover?.src
     const ogKind = fm.og_image ? 'desktop' : (fm.cover?.kind ?? 'desktop')
