@@ -19,7 +19,8 @@ export default defineConfig({
   // `vite preview` serves index.html for unknown paths, so /api/* answers with
   // HTML, just like production while no API is deployed.
   webServer: {
-    command: `pnpm build && pnpm preview --port ${PORT} --strictPort`,
+    // Drafts are included so unpublished write-ups are tested too.
+    command: `SHOW_DRAFTS=1 pnpm build && pnpm preview --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
   },

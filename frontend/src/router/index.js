@@ -1,13 +1,24 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuth } from '../composables/useAuth.js'
+import { findProject } from '../content/projects.js'
 
 const IntakeView = () => import('../views/IntakeView.vue')
+const PortfolioView = () => import('../views/PortfolioView.vue')
+const ProjectView = () => import('../views/ProjectView.vue')
 const PortalLogin = () => import('../views/PortalLogin.vue')
 const PortalDashboard = () => import('../views/PortalDashboard.vue')
 const PortalProject = () => import('../views/PortalProject.vue')
 
 const routes = [
   { path: '/', name: 'intake', component: IntakeView },
+  { path: '/portfolio', name: 'portfolio', component: PortfolioView },
+  {
+    path: '/portfolio/:slug',
+    name: 'project',
+    component: ProjectView,
+    props: true,
+    beforeEnter: (to) => (findProject(to.params.slug) ? true : { name: 'portfolio' }),
+  },
   { path: '/portal/login', name: 'portal-login', component: PortalLogin, meta: { portal: true } },
   {
     path: '/portal',
@@ -28,6 +39,11 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(),
   routes,
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) return savedPosition
+    if (to.hash) return { el: to.hash }
+    if (to.path !== from.path) return { top: 0 }
+  },
 })
 
 // Only portal routes wait for the session check. Public pages never touch the

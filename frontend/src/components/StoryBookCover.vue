@@ -1,4 +1,5 @@
 <script setup>
+import { RouterLink } from 'vue-router'
 import { useIntakeForm } from '../composables/useIntakeForm.js'
 const { beginStory } = useIntakeForm()
 </script>
@@ -34,6 +35,9 @@ const { beginStory } = useIntakeForm()
           <path d="M4 10H16M16 10L11 5M16 10L11 15" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </button>
+      <p class="mt-8">
+        <RouterLink to="/portfolio" class="cover-work-link">See our work</RouterLink>
+      </p>
     </div>
   </div>
 </template>
@@ -175,4 +179,18 @@ const { beginStory } = useIntakeForm()
 .cover-btn:hover .cover-btn-arrow {
   transform: translateX(4px);
 }
+
+/* Small link to the portfolio, under the main button */
+.cover-work-link {
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.72);
+  text-decoration: underline;
+  text-decoration-color: rgba(184, 134, 11, 0.6);
+  text-underline-offset: 5px;
+  transition: color 200ms ease;
+}
+.cover-work-link:hover { color: white; }
+.cover-work-link:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.6); outline-offset: 4px; border-radius: 2px; }
 </style>

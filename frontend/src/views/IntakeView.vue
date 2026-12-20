@@ -1,4 +1,6 @@
 <script setup>
+import { PAGES } from '../content/site.js'
+import { usePageMeta } from '../composables/usePageMeta.js'
 import { computed } from 'vue'
 import { useIntakeForm } from '../composables/useIntakeForm.js'
 import StoryBookCover from '../components/StoryBookCover.vue'
@@ -22,6 +24,8 @@ const transitionName = computed(() => {
   if (direction.value === 'book-open') return 'book-open'
   return direction.value === 'forward' ? 'page-forward' : 'page-back'
 })
+
+usePageMeta(PAGES['/'])
 </script>
 
 <template>

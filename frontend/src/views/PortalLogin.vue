@@ -2,10 +2,13 @@
 import { ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuth } from '../composables/useAuth.js'
+import { usePageMeta } from '../composables/usePageMeta.js'
 
 const router = useRouter()
 const route = useRoute()
 const { login, unavailable } = useAuth()
+
+usePageMeta({ title: 'Client Portal · Verifesto Studios', description: 'Sign in to see the work Verifesto Studios has made for you.' })
 
 const email = ref('')
 const password = ref('')
