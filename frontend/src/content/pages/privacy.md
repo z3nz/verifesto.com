@@ -35,7 +35,6 @@ A demo expires 30 days after we add it. You can remove it at any time with "Remo
 We use a small number of providers to run the site, and they handle information only to provide their service to us:
 
 - **Cloudflare** hosts the site and stores form submissions, accounts and demo files. Like any web host, it processes your IP address to deliver pages to you.
-- **Google Fonts** supplies the site's fonts, so your browser fetches them from Google, which sees your IP address.
 - **An email delivery service** sends the copy of your project inquiry and our replies.
 
 We may also disclose information if the law requires it.
