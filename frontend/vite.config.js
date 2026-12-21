@@ -15,7 +15,8 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:8000',
+        // `pnpm dev:api` runs the Worker API locally (wrangler dev)
+        target: 'http://localhost:8787',
         changeOrigin: true,
       },
     },
