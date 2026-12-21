@@ -156,6 +156,7 @@ Decided 2026-12-20:
 - Lead emails are sent by Adam from adam@verifesto.com (or a personal address).
 - Pricing: not set; needs research and may be case by case.
 - Services page is on hold until Adam has researched it and the first lead demo is being built; it will not mention Vue 2 to 3 upgrades.
+- Mailing address for the footer of lead emails: Adam's Brunswick address for now (2026-12-20), kept in paloma-lead-gen's `outreach/sender.json` and filled in at publish time. A virtual mailbox could replace it later.
 - Portfolio cards have no stack chips; the stack shows only on the detail page (decided 2026-12-20).
 
 - Until the V3 backend is live, a failed intake submission opens a prefilled email to adam@verifesto.com instead (decided 2026-12-20).
@@ -171,5 +172,4 @@ Decided 2026-12-20:
 - Lead tooling: `pnpm lead` (create, add-demo, list, visits, inquiries, extend, reset-password, delete, dnc) over the admin API; the admin token lives in `~/.config/verifesto/admin-token`. `--json` output is for Paloma's morning digest (`pnpm lead visits --json`, `pnpm lead inquiries --json`).
 
 Open:
-1. Mailing address for the footer of lead emails (US law requires one for commercial email). A PO box or virtual mailbox works.
-2. Pricing research: what local rivals charge for builds and monthly care, and what to quote per job.
+1. Pricing research: what local rivals charge for builds and monthly care, and what to quote per job.
