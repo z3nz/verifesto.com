@@ -44,7 +44,7 @@ Today the site does neither. It is blank.
 | `/` | Unchanged for now: the existing storybook intake form stays the home page (decided 2026-12-20). Add only a small link to `/portfolio`. |
 | `/portfolio` | Every project as a card: name, one-line pitch, hero image, "Visit site" and "Read more". |
 | `/portfolio/<slug>` | Detail page (section 5). |
-| `/services` | Website rebuilds and monthly care for small businesses; web and mobile apps; Vue 2 to 3 upgrades. No prices yet: pricing needs research and may be case by case, so the page ends in "Get a quote". |
+| `/services` | **On hold** (decided 2026-12-20): Adam will research it further and build it alongside the first lead demo. Scope so far: website rebuilds and monthly care for small businesses; web and mobile apps. No Vue 2 to 3 upgrades (too specific). No prices yet: pricing needs research and may be case by case, so the page ends in "Get a quote". |
 | `/portal/login`, `/portal`, `/portal/project/:id` | Existing portal, rebuilt per section 6. |
 | `/privacy` | Required once we email leads and store their logins. |
 
@@ -139,7 +139,7 @@ Lead and demo creation (`create-lead`) is a small Node script that calls the API
 ## 10. Milestones
 
 1. **V1: Back online.** Fix the auth blocking, error states (intake falls back to a prefilled email) and tests. Site renders without an API.
-2. **V2: Portfolio.** `/portfolio`, detail pages for the three projects, screenshots script, services, privacy, and a small portfolio link on the existing home page.
+2. **V2: Portfolio.** `/portfolio`, detail pages for the three projects, screenshots script, privacy, and a small portfolio link on the existing home page.
 3. **V3: Backend on Cloudflare.** Worker API, D1 and R2; intake form and its emails work again; Django retired.
 4. **V4: Lead demo portal.** Accounts, private hosting for one or more demos per lead, `create-lead`, visit log, expiry and removal.
 5. **V5: Up to date.** Package upgrades, CI, font self-hosting, Lighthouse targets.
@@ -155,6 +155,7 @@ Decided 2026-12-20:
 - Slug for Screencrab: `/portfolio/screencrabme`. The others use their names: `shoutking`, `booksor`.
 - Lead emails are sent by Adam from adam@verifesto.com (or a personal address).
 - Pricing: not set; needs research and may be case by case.
+- Services page is on hold until Adam has researched it and the first lead demo is being built; it will not mention Vue 2 to 3 upgrades.
 - Portfolio cards have no stack chips; the stack shows only on the detail page (decided 2026-12-20).
 
 - Until the V3 backend is live, a failed intake submission opens a prefilled email to adam@verifesto.com instead (decided 2026-12-20).
