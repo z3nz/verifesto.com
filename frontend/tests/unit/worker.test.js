@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { validateInquiry, sendInquiryEmails } from '../../worker/api/intake.js'
 import { adminNotification, clientConfirmation } from '../../worker/lib/inquiry-emails.js'
 import { createMailer } from '../../worker/lib/email.js'
+import { buildMessage } from '../../worker/lib/smtp.js'
 import { handleApi } from '../../worker/index.js'
 
 const GOOD = { full_name: ' Ada Baker ', email: 'Ada@Example.com', vision: 'One. Two. Three.', nda_requested: true }
@@ -56,21 +57,68 @@ describe('inquiry emails', () => {
   })
 })
 
-describe('mailer', () => {
-  it('is off without an API key', () => {
-    expect(createMailer({}).enabled).toBe(false)
+// A pretend Gmail: answers each SMTP command, and records what it was sent.
+function fakeSmtp({ authOk = true } = {}) {
+  const sent = []
+  let controller
+  let inData = false
+  const readable = new ReadableStream({ start: (c) => { controller = c; c.enqueue(new TextEncoder().encode('220 smtp.gmail.com ESMTP\r\n')) } })
+  const reply = (s) => controller.enqueue(new TextEncoder().encode(s + '\r\n'))
+  const writable = new WritableStream({
+    write(chunk) {
+      const text = new TextDecoder().decode(chunk)
+      sent.push(text)
+      if (inData) { inData = false; return reply('250 2.0.0 OK queued') }
+      if (text.startsWith('EHLO')) return reply('250-smtp.gmail.com at your service\r\n250 AUTH LOGIN PLAIN')
+      if (text.startsWith('AUTH')) return reply(authOk ? '235 2.7.0 Accepted' : '535-5.7.8 Username and Password not accepted\r\n535 5.7.8 BadCredentials')
+      if (text.startsWith('MAIL') || text.startsWith('RCPT')) return reply('250 OK')
+      if (text.startsWith('DATA')) { inData = true; return reply('354 Go ahead') }
+      if (text.startsWith('QUIT')) { reply('221 bye'); return controller.close() }
+    },
   })
-  it('posts to Resend with reply-to', async () => {
-    const fetch = vi.fn(async () => new Response('{}', { status: 200 }))
-    await createMailer({ RESEND_API_KEY: 'k', EMAIL_FROM: 'V <a@b.co>' }, fetch).send({ to: 'x@y.co', subject: 's', html: 'h', text: 't', replyTo: 'r@y.co' })
-    const [url, init] = fetch.mock.calls[0]
-    expect(url).toBe('https://api.resend.com/emails')
-    expect(init.headers.Authorization).toBe('Bearer k')
-    expect(JSON.parse(init.body)).toMatchObject({ from: 'V <a@b.co>', to: ['x@y.co'], reply_to: 'r@y.co' })
+  const connect = vi.fn(() => ({ readable, writable, close: async () => {} }))
+  return { connect, sent }
+}
+
+const SMTP_ENV = { SMTP_USER: 'adam@verifesto.com', SMTP_PASSWORD: 'app-pass', EMAIL_FROM: 'Verifesto Studios <adam@verifesto.com>' }
+
+describe('mailer (Google Workspace SMTP)', () => {
+  it('is off without an app password', () => {
+    expect(createMailer({ SMTP_USER: 'adam@verifesto.com' }).enabled).toBe(false)
   })
-  it('throws on a provider error', async () => {
-    const fetch = vi.fn(async () => new Response('bad key', { status: 401 }))
-    await expect(createMailer({ RESEND_API_KEY: 'k' }, fetch).send({ to: 'x@y.co' })).rejects.toThrow(/401/)
+
+  it('logs in to smtp.gmail.com:465 over TLS and sends the message', async () => {
+    const smtp = fakeSmtp()
+    await createMailer(SMTP_ENV, smtp.connect).send({ to: ['adam@verifesto.com'], replyTo: 'ada@example.com', subject: 'New inquiry: Zoë', text: 'Hi', html: '<p>Hi</p>' })
+    expect(smtp.connect).toHaveBeenCalledWith({ hostname: 'smtp.gmail.com', port: 465 }, expect.objectContaining({ secureTransport: 'on' }))
+    const [ehlo, auth, mailFrom, rcpt, data, message] = smtp.sent
+    expect(ehlo).toBe('EHLO verifesto.com\r\n')
+    expect(atob(auth.slice('AUTH PLAIN '.length).trim())).toBe('\0adam@verifesto.com\0app-pass')
+    expect(mailFrom).toBe('MAIL FROM:<adam@verifesto.com>\r\n')
+    expect(rcpt).toBe('RCPT TO:<adam@verifesto.com>\r\n')
+    expect(data).toBe('DATA\r\n')
+    expect(message).toContain('From: "Verifesto Studios" <adam@verifesto.com>')
+    expect(message).toContain('Reply-To: ada@example.com')
+    expect(message).toContain('Subject: =?UTF-8?B?')
+    expect(message.endsWith('\r\n.\r\n')).toBe(true)
+  })
+
+  it('reports a rejected login', async () => {
+    const smtp = fakeSmtp({ authOk: false })
+    await expect(createMailer(SMTP_ENV, smtp.connect).send({ to: 'x@y.co', subject: 's', text: 't', html: 'h' })).rejects.toThrow(/AUTH failed.*BadCredentials/)
+  })
+})
+
+describe('buildMessage', () => {
+  it('cannot be given extra headers through the subject or reply-to', () => {
+    const msg = buildMessage({ from: 'a@b.co', to: ['c@d.co'], replyTo: 'x@y.co\r\nBcc: evil@z.co', subject: 'Hi\r\nBcc: evil@z.co', text: 't', html: 'h' })
+    expect(msg).not.toMatch(/\r\nBcc:/)
+  })
+  it('sends both plain text and HTML, base64-encoded in short lines', () => {
+    const msg = buildMessage({ from: 'a@b.co', to: ['c@d.co'], subject: 's', text: 'x'.repeat(500), html: '<p>é</p>' })
+    expect(msg).toContain('Content-Type: text/plain; charset=UTF-8')
+    expect(msg).toContain('Content-Type: text/html; charset=UTF-8')
+    expect(msg.split('\r\n').every((line) => line.length <= 998)).toBe(true)
   })
 })
 
@@ -85,6 +133,12 @@ describe('sendInquiryEmails', () => {
 
     const off = fakeDb()
     await expect(sendInquiryEmails({ DB: off }, INQUIRY, createMailer({}))).resolves.toEqual(['off', 'off'])
+
+    // SEND_CONFIRMATION=false: only the notification goes out
+    const one = fakeDb()
+    const send = vi.fn(async () => {})
+    await expect(sendInquiryEmails({ DB: one, SEND_CONFIRMATION: 'false' }, INQUIRY, { enabled: true, send })).resolves.toEqual(['sent', 'off'])
+    expect(send).toHaveBeenCalledTimes(1)
   })
 })
 

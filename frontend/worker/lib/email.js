@@ -1,32 +1,30 @@
-// Sends email through a provider chosen by configuration, so the provider can
-// change without touching the rest of the API.
-//   RESEND_API_KEY set  -> Resend (https://resend.com), free up to 3,000 a month
-//   nothing set         -> not sent; callers record the email as 'off'
-export function createMailer(env, fetchImpl = fetch) {
-  if (env.RESEND_API_KEY) {
+// Sends email from the studio's Google Workspace account over SMTP.
+//   SMTP_PASSWORD set (a Google app password for SMTP_USER) -> sent
+//   not set                                                 -> not sent; callers record 'off'
+import { sendSmtp } from './smtp.js'
+
+export function createMailer(env, connect) {
+  if (env.SMTP_PASSWORD && env.SMTP_USER) {
     return {
       enabled: true,
-      async send({ to, subject, html, text, replyTo }) {
-        const res = await fetchImpl('https://api.resend.com/emails', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            from: env.EMAIL_FROM,
-            to: Array.isArray(to) ? to : [to],
-            subject,
-            html,
-            text,
-            ...(replyTo ? { reply_to: replyTo } : {}),
-          }),
-        })
-        if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 300)}`)
-      },
+      send: (message) =>
+        sendSmtp(
+          {
+            host: env.SMTP_HOST || 'smtp.gmail.com',
+            port: Number(env.SMTP_PORT || 465),
+            user: env.SMTP_USER,
+            pass: env.SMTP_PASSWORD,
+            from: env.EMAIL_FROM || env.SMTP_USER,
+            ...message,
+          },
+          connect,
+        ),
     }
   }
   return {
     enabled: false,
     async send() {
-      throw new Error('No email provider is configured.')
+      throw new Error('Email is not set up (SMTP_PASSWORD missing).')
     },
   }
 }

@@ -50,10 +50,14 @@ export async function sendInquiryEmails(env, inquiry, mailer = createMailer(env)
   const notify = adminNotification(inquiry)
   const confirm = clientConfirmation(inquiry)
   const to = (env.NOTIFY_TO || 'adam@verifesto.com').split(',').map((s) => s.trim()).filter(Boolean)
-  return Promise.all([
-    sendAndRecord(env, mailer, inquiry, 'notify_status', { to, replyTo: inquiry.email, ...notify }),
-    sendAndRecord(env, mailer, inquiry, 'confirm_status', { to: inquiry.email, ...confirm }),
-  ])
+  // One after the other: a single SMTP login at a time is kinder to Gmail.
+  const notified = await sendAndRecord(env, mailer, inquiry, 'notify_status', { to, replyTo: inquiry.email, ...notify })
+  if (env.SEND_CONFIRMATION === 'false') {
+    await env.DB.prepare('UPDATE inquiries SET confirm_status = ? WHERE id = ?').bind('off', inquiry.id).run()
+    return [notified, 'off']
+  }
+  const confirmed = await sendAndRecord(env, mailer, inquiry, 'confirm_status', { to: inquiry.email, ...confirm })
+  return [notified, confirmed]
 }
 
 // POST /api/intake/submit/

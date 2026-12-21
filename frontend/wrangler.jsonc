@@ -29,10 +29,14 @@
   "vars": {
     // Who gets the "new inquiry" email (comma-separated)
     "NOTIFY_TO": "adam@verifesto.com",
-    // Sender for inquiry emails; must be on a domain verified with the email provider
-    "EMAIL_FROM": "Verifesto Studios <hello@send.verifesto.com>"
+    // Email goes out through Google Workspace, from this account
+    "SMTP_USER": "adam@verifesto.com",
+    "EMAIL_FROM": "Verifesto Studios <adam@verifesto.com>",
+    // "false" to stop the "we've received your vision" email to the sender
+    "SEND_CONFIRMATION": "true"
   },
-  // Secret, set with `wrangler secret put RESEND_API_KEY`. Without it inquiries
-  // are still saved, and their emails are marked 'off'.
+  // Secret: a Google app password for SMTP_USER, set with
+  // `pnpm exec wrangler secret put SMTP_PASSWORD`. Without it inquiries are
+  // still saved, and their emails are marked 'off'.
   "observability": { "enabled": true }
 }

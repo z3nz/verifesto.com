@@ -37,7 +37,13 @@ Add `frontend/src/content/projects/<slug>.md` (copy an existing one), run `pnpm 
 
 ### Email
 
-Inquiry emails go through [Resend](https://resend.com) when the `RESEND_API_KEY` secret is set (`pnpm exec wrangler secret put RESEND_API_KEY`). Without it, inquiries are still saved, and their email status is recorded as `off`. The sender (`EMAIL_FROM`) and the recipients of the new-inquiry email (`NOTIFY_TO`) are in `frontend/wrangler.jsonc`.
+The site sends two emails for each inquiry: a "new inquiry" notification to `NOTIFY_TO`, and a "we've received your vision" confirmation to the person who wrote in (turn it off with `SEND_CONFIRMATION: "false"`). Both go out through Google Workspace, from adam@verifesto.com, over SMTP (`frontend/worker/lib/smtp.js`), using a Google app password stored as a Worker secret:
+
+```bash
+cd frontend && pnpm exec wrangler secret put SMTP_PASSWORD
+```
+
+Without it, inquiries are still saved and their email status is recorded as `off`. Inquiries are kept; nothing deletes them automatically. The settings are in `frontend/wrangler.jsonc`.
 
 ## Deployment
 
