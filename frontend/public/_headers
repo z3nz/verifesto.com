@@ -1,3 +1,8 @@
+# no-transform: Cloudflare must not change our pages, e.g. by adding its Web
+# Analytics beacon. The privacy page promises no analytics or tracking scripts.
+/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
 /portal
   X-Robots-Tag: noindex, nofollow
 /portal/*

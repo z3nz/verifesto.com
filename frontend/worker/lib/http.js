@@ -2,7 +2,8 @@
 // engines and caches.
 const BASE_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
-  'Cache-Control': 'no-store',
+  // no-transform: Cloudflare must not add anything (e.g. its analytics beacon)
+  'Cache-Control': 'no-store, no-transform',
   'X-Robots-Tag': 'noindex, nofollow',
   'X-Content-Type-Options': 'nosniff',
 }

@@ -7,7 +7,8 @@ import { DEMO_PREFIX, contentType, isExpired, safePath } from '../lib/demos.js'
 
 const HEADERS = {
   'X-Robots-Tag': 'noindex, nofollow',
-  'Cache-Control': 'private, max-age=300',
+  // no-transform: Cloudflare must not inject its analytics beacon into demos
+  'Cache-Control': 'private, max-age=300, no-transform',
   'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff',
   // Only the portal may frame a demo
@@ -17,7 +18,7 @@ const HEADERS = {
 }
 
 function notFound(message = 'This link has expired. Go back to the portal to open the demo again.') {
-  return new Response(message, { status: 404, headers: { ...HEADERS, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } })
+  return new Response(message, { status: 404, headers: { ...HEADERS, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store, no-transform' } })
 }
 
 export async function serveDemoFile(request, env, ctx, { token, rest }) {

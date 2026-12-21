@@ -99,7 +99,7 @@ export async function demoCover(request, env, ctx, { id }) {
   const object = demo.cover_path && (await env.DEMOS.get(DEMO_PREFIX(demo.id) + demo.cover_path))
   if (!object) throw new HttpError(404, 'Not found.')
   return new Response(object.body, {
-    headers: { 'Content-Type': contentType(demo.cover_path), 'Cache-Control': 'private, max-age=3600', ...PORTAL_HEADERS },
+    headers: { 'Content-Type': contentType(demo.cover_path), 'Cache-Control': 'private, max-age=3600, no-transform', ...PORTAL_HEADERS },
   })
 }
 
