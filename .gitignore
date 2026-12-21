@@ -37,3 +37,6 @@ venv/
 # Test output
 test-results/
 playwright-report/
+
+# Local Worker state (wrangler dev, local D1)
+frontend/.wrangler/

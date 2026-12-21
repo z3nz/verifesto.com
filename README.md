@@ -1,25 +1,44 @@
 # Verifesto Studios
 
-Creative development studio that turns bold visions into reality.
+The studio's site at [verifesto.com](https://verifesto.com): the storybook intake form, the portfolio, and the client portal. The plan is in [PRD.md](PRD.md).
 
 ## Stack
 
-- **Frontend:** Vue 3 + Vite + Tailwind CSS → Cloudflare Pages
-- **Backend:** Django + DRF + PostgreSQL → Railway
+Everything runs on one Cloudflare Worker, `verifesto-com`, in `frontend/`:
+
+- **Site:** Vue 3, Vue Router, Vite and Tailwind 4, built to `frontend/dist/` and served as static assets.
+- **API:** `frontend/worker/`, at `verifesto.com/api/*` on the same origin. Data in Cloudflare D1 (`frontend/migrations/`).
+- **Content:** one markdown file per portfolio project in `frontend/src/content/projects/`, and per page in `frontend/src/content/pages/`, turned into data at build time.
+- `workers/www-redirect/`: a tiny Worker that redirects www.verifesto.com to verifesto.com.
+- `backend/`: the old Django API, no longer running. It will be removed once the portal moves to the Worker (V4).
 
 ## Development
 
 ```bash
-# Frontend
-cd frontend && npm install && npm run dev
-
-# Backend
-cd backend && pip install -r requirements.txt
-python manage.py migrate && python manage.py runserver
+cd frontend
+pnpm install
+pnpm dev        # the site on http://localhost:5173 (drafts included)
+pnpm dev:api    # in another terminal: the Worker API on http://localhost:8787, with a local D1
 ```
+
+`pnpm dev` proxies `/api` to `pnpm dev:api`.
+
+| Command | What it does |
+|---|---|
+| `pnpm test` | Unit tests (Vitest): API client, auth, intake store, content, Worker |
+| `pnpm test:e2e` | Browser tests (Playwright) at 360px and 1440px, plus the full stack through `wrangler dev` |
+| `pnpm shots [slug]` | Refresh portfolio screenshots and Open Graph images from each project's `shots` front matter |
+| `pnpm db:migrate:local` / `pnpm db:migrate:remote` | Apply D1 migrations |
+| `pnpm deploy` | Build and deploy the Worker to production |
+
+### Portfolio projects
+
+Add `frontend/src/content/projects/<slug>.md` (copy an existing one), run `pnpm shots <slug>`, and check it with `pnpm dev`. A project with `draft: true` shows in `pnpm dev` and in tests, never in a production build.
+
+### Email
+
+Inquiry emails go through [Resend](https://resend.com) when the `RESEND_API_KEY` secret is set (`pnpm exec wrangler secret put RESEND_API_KEY`). Without it, inquiries are still saved, and their email status is recorded as `off`. The sender (`EMAIL_FROM`) and the recipients of the new-inquiry email (`NOTIFY_TO`) are in `frontend/wrangler.jsonc`.
 
 ## Deployment
 
-- Frontend: Cloudflare Pages (auto-deploy from main)
-- Backend: Railway (auto-deploy from main)
-- Domain: verifesto.com / api.verifesto.com
+Pushing to `main` does **not** deploy at the moment: the Worker's Git connection in Cloudflare (Workers Builds) stopped triggering in May 2026. Until it is reconnected, deploy by hand with `pnpm deploy` from `frontend/`. Roll back with `pnpm exec wrangler rollback`.
