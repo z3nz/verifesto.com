@@ -7,6 +7,8 @@ test.beforeEach(async ({ page }) => {
 
 const PUBLIC_PAGES = [
   { path: '/', heading: /Verifesto\s*Studios/ },
+  { path: '/privacy', heading: 'Privacy' },
+  { path: '/portfolio', heading: /live and in use/ },
 ]
 
 for (const { path, heading } of PUBLIC_PAGES) {
@@ -39,4 +41,13 @@ test('a failed intake submission offers a prefilled email', async ({ page }) => 
   const link = page.getByRole('link', { name: 'Email my story to Verifesto' })
   await expect(link).toHaveAttribute('href', /^mailto:adam@verifesto\.com\?subject=Project%20inquiry%20from%20Ada%20Baker/)
   await expect(link).toHaveAttribute('href', /online%20orders/)
+})
+
+test('the footer links to the privacy page, which has its own link preview tags', async ({ page, request }) => {
+  await page.goto('/portfolio')
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' }).click()
+  await expect(page).toHaveURL(/\/privacy$/)
+  await expect(page).toHaveTitle('Privacy · Verifesto Studios')
+  const html = await (await request.get('/privacy')).text()
+  expect(html).toContain('<title>Privacy · Verifesto Studios</title>')
 })

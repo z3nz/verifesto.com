@@ -5,6 +5,7 @@ import { findProject } from '../content/projects.js'
 const IntakeView = () => import('../views/IntakeView.vue')
 const PortfolioView = () => import('../views/PortfolioView.vue')
 const ProjectView = () => import('../views/ProjectView.vue')
+const PrivacyView = () => import('../views/PrivacyView.vue')
 const PortalLogin = () => import('../views/PortalLogin.vue')
 const PortalDashboard = () => import('../views/PortalDashboard.vue')
 const PortalProject = () => import('../views/PortalProject.vue')
@@ -12,6 +13,7 @@ const PortalProject = () => import('../views/PortalProject.vue')
 const routes = [
   { path: '/', name: 'intake', component: IntakeView },
   { path: '/portfolio', name: 'portfolio', component: PortfolioView },
+  { path: '/privacy', name: 'privacy', component: PrivacyView },
   {
     path: '/portfolio/:slug',
     name: 'project',

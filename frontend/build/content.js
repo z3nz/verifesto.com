@@ -9,6 +9,7 @@ import sharp from 'sharp'
 
 export const ROOT = new URL('..', import.meta.url).pathname
 export const PROJECTS_DIR = join(ROOT, 'src/content/projects')
+export const PAGES_DIR = join(ROOT, 'src/content/pages')
 const PUBLIC_DIR = join(ROOT, 'public')
 
 const REQUIRED = ['slug', 'name', 'pitch', 'description', 'status', 'stack', 'cover', 'screenshots', 'highlights']
@@ -73,4 +74,18 @@ export async function loadProjects() {
 
 export function rawFrontMatter(file) {
   return splitFrontMatter(readFileSync(file, 'utf8'), file).data
+}
+
+// Plain pages (src/content/pages/<name>.md): front matter + one markdown body.
+export function pageFiles() {
+  return readdirSync(PAGES_DIR).filter((f) => f.endsWith('.md')).map((f) => join(PAGES_DIR, f))
+}
+
+export function loadPages() {
+  const pages = {}
+  for (const file of pageFiles()) {
+    const { data, body } = splitFrontMatter(readFileSync(file, 'utf8'), file)
+    pages[basename(file, '.md')] = { ...data, html: marked.parse(body) }
+  }
+  return pages
 }

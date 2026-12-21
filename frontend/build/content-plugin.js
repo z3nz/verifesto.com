@@ -1,10 +1,12 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { join, dirname } from 'node:path'
-import { loadProjects, projectFiles, PROJECTS_DIR } from './content.js'
+import { loadProjects, projectFiles, PROJECTS_DIR, loadPages, pageFiles, PAGES_DIR } from './content.js'
 import { SITE, PAGES, projectMeta } from '../src/content/site.js'
 
 const ID = 'virtual:projects'
 const RESOLVED = '\0' + ID
+const PAGES_ID = 'virtual:pages'
+const PAGES_RESOLVED = '\0' + PAGES_ID
 
 function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -45,17 +47,22 @@ export default function contentPlugin() {
     },
     resolveId(id) {
       if (id === ID) return RESOLVED
+      if (id === PAGES_ID) return PAGES_RESOLVED
     },
     async load(id) {
+      if (id === PAGES_RESOLVED) {
+        for (const file of pageFiles()) this.addWatchFile(file)
+        return `export default ${JSON.stringify(loadPages())}`
+      }
       if (id !== RESOLVED) return
       for (const file of projectFiles()) this.addWatchFile(file)
       return `export default ${JSON.stringify(await loadProjects())}`
     },
     configureServer(server) {
-      server.watcher.add(PROJECTS_DIR)
+      server.watcher.add([PROJECTS_DIR, PAGES_DIR])
       server.watcher.on('all', (_event, file) => {
-        if (!file.startsWith(PROJECTS_DIR)) return
-        const mod = server.moduleGraph.getModuleById(RESOLVED)
+        const id = file.startsWith(PROJECTS_DIR) ? RESOLVED : file.startsWith(PAGES_DIR) ? PAGES_RESOLVED : null
+        const mod = id && server.moduleGraph.getModuleById(id)
         if (mod) server.reloadModule(mod)
       })
     },
