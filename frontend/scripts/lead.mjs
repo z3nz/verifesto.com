@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // pnpm lead <command> — manage lead accounts and demos through the admin API.
 //
-//   create   --business "Joe's Diner" --email joe@example.com --source "joesdiner.com contact page"
+//   create   --business "Joe's Diner" (--email joe@example.com | --username joes-diner) --source "joesdiner.com contact page"
 //            --town "Salem, MA" --demo ./demos/joes-a --name "Concept A: warm and classic"
 //            --description "One line" [--demo … --name … --description …]
 //   add-demo <lead id or email> --demo ./folder --name "…" [--description "…"]
@@ -108,7 +108,8 @@ function demosFrom(values) {
 
 async function findLead(ref) {
   const leads = await api('GET', '/leads/')
-  const lead = leads.find((l) => String(l.id) === String(ref) || l.email === String(ref).toLowerCase())
+  const r = String(ref).toLowerCase()
+  const lead = leads.find((l) => String(l.id) === r || l.email === r || l.username === r || l.ref === ref)
   if (!lead) fail(`No lead ${ref}.`)
   return lead
 }
@@ -118,7 +119,8 @@ const { values, positionals } = parseArgs({
   args: rest,
   allowPositionals: true,
   options: {
-    business: { type: 'string' }, email: { type: 'string' }, source: { type: 'string' }, town: { type: 'string' },
+    business: { type: 'string' }, email: { type: 'string' }, username: { type: 'string' }, ref: { type: 'string' }, facebook: { type: 'string' },
+    source: { type: 'string' }, town: { type: 'string' },
     demo: { type: 'string', multiple: true }, name: { type: 'string', multiple: true }, description: { type: 'string', multiple: true },
     since: { type: 'string' }, days: { type: 'string' }, json: { type: 'boolean' }, yes: { type: 'boolean' },
     add: { type: 'boolean' }, reason: { type: 'string' },
@@ -129,10 +131,11 @@ const when = (iso) => new Date(iso).toLocaleString('en-US', { dateStyle: 'medium
 
 switch (command) {
   case 'create': {
-    if (!values.business || !values.email) fail('create needs --business and --email.')
+    if (!values.business || !(values.email || values.username)) fail('create needs --business and --email (or --username).')
     const demos = demosFrom(values)
     const { lead, password } = await api('POST', '/leads/', {
-      business_name: values.business, email: values.email, email_source: values.source || '', town: values.town || '',
+      business_name: values.business, email: values.email, username: values.username, ref: values.ref, facebook: values.facebook,
+      email_source: values.source || '', town: values.town || '',
     })
     if (!values.json) console.log(`Created lead ${lead.id}: ${lead.business_name}`)
     const uploaded = []
@@ -140,7 +143,7 @@ switch (command) {
     out({ lead, password, login_url: `${API}/portal/login`, demos: uploaded }, ({ lead, password }) => {
       console.log(`\nLogin for the email to ${lead.business_name}:`)
       console.log(`  ${API}/portal/login`)
-      console.log(`  Email:    ${lead.email}`)
+      console.log(lead.email ? `  Email:    ${lead.email}` : `  Username: ${lead.username}`)
       console.log(`  Password: ${password}`)
       console.log('\nThe password is shown only now. `pnpm lead reset-password` makes a new one.')
     })
@@ -157,7 +160,7 @@ switch (command) {
     out(await api('GET', '/leads/'), (leads) => {
       if (!leads.length) return console.log('No leads yet.')
       for (const l of leads) {
-        console.log(`${l.id}  ${l.business_name} <${l.email}>  ${l.town}  last visit: ${l.last_visit ? when(l.last_visit) : 'never'}`)
+        console.log(`${l.id}  ${l.business_name} <${l.email || `username ${l.username}`}>${l.ref ? `  [${l.ref}]` : ''}  ${l.town}  last visit: ${l.last_visit ? when(l.last_visit) : 'never'}`)
         for (const d of l.demos) console.log(`     ${d.id}  ${d.name}  [${d.status}${d.expires_at ? `, expires ${d.expires_at.slice(0, 10)}` : ''}]`)
       }
     })
@@ -198,12 +201,13 @@ switch (command) {
   }
   case 'dnc': {
     if (values.add) {
-      if (!values.email) fail('dnc --add needs --email.')
-      out(await api('POST', '/do-not-contact/', { email: values.email, business_name: values.business || '', reason: values.reason || '' }), (r) => console.log(`Added ${r.email}.`))
+      if (!values.email && !values.facebook && !values.ref) fail('dnc --add needs --email, --facebook or --ref.')
+      out(await api('POST', '/do-not-contact/', { email: values.email, facebook: values.facebook, ref: values.ref, business_name: values.business || '', reason: values.reason || '' }),
+        (r) => console.log(`Listed: ${r.business_name || r.email || r.facebook || r.ref}.`))
     } else {
       out(await api('GET', '/do-not-contact/'), (rows) => {
         if (!rows.length) return console.log('The do-not-contact list is empty.')
-        for (const r of rows) console.log(`${r.added_at.slice(0, 10)}  ${r.email}  ${r.business_name}  ${r.reason}`)
+        for (const r of rows) console.log(`${r.added_at.slice(0, 10)}  ${r.business_name}  ${[r.email, r.facebook, r.ref].filter(Boolean).join('  ')}  ${r.reason}`)
       })
     }
     break

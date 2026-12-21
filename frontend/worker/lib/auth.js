@@ -112,7 +112,7 @@ export async function currentLead(request, env) {
   const token = parseCookies(request)[SESSION_COOKIE]
   if (!token) return null
   const row = await env.DB.prepare(
-    `SELECT l.id, l.business_name, l.email, l.password_changed_at, s.token_hash
+    `SELECT l.id, l.business_name, l.email, l.username, l.ref, l.facebook, l.password_changed_at, s.token_hash
        FROM sessions s JOIN leads l ON l.id = s.lead_id
       WHERE s.token_hash = ? AND s.expires_at > ?`,
   )

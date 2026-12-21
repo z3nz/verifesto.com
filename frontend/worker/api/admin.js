@@ -30,35 +30,58 @@ function leadOut({ password_hash, ...rest }) {
   return rest
 }
 
-// GET /api/admin/leads/
+// GET /api/admin/leads/[?ref=<paloma slug>]
 export async function listLeads(request, env) {
   await requireAdmin(request, env)
-  const { results: leads } = await env.DB.prepare('SELECT * FROM leads ORDER BY created_at DESC').all()
+  const ref = new URL(request.url).searchParams.get('ref')
+  const { results: leads } = ref
+    ? await env.DB.prepare('SELECT * FROM leads WHERE ref = ?').bind(ref).all()
+    : await env.DB.prepare('SELECT * FROM leads ORDER BY created_at DESC').all()
   const { results: demos } = await env.DB.prepare('SELECT id, lead_id, name, status, expires_at FROM demos ORDER BY sort_order').all()
   const { results: last } = await env.DB.prepare("SELECT lead_id, MAX(at) AS last_visit FROM visits GROUP BY lead_id").all()
   const lastBy = Object.fromEntries(last.map((r) => [r.lead_id, r.last_visit]))
   return json(leads.map((l) => ({ ...leadOut(l), last_visit: lastBy[l.id] || null, demos: demos.filter((d) => d.lead_id === l.id) })))
 }
 
-// POST /api/admin/leads/ { business_name, email, email_source, town }
+const USERNAME_RE = /^[a-z0-9][a-z0-9-]{2,62}$/
+const clean = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null)
+
+// The do-not-contact entry matching any of these, or null.
+export async function findDoNotContact(env, { email, facebook, ref }) {
+  return env.DB.prepare(
+    `SELECT * FROM do_not_contact
+      WHERE (?1 IS NOT NULL AND email = ?1) OR (?2 IS NOT NULL AND facebook = ?2) OR (?3 IS NOT NULL AND ref = ?3)`,
+  ).bind(email, facebook, ref).first()
+}
+
+// POST /api/admin/leads/ { business_name, email?, username?, ref?, facebook?, email_source, town }
+// Needs an email or, for leads reached on Facebook, a username.
 // -> { lead, password } (the only time the password is shown)
 export async function createLead(request, env) {
   await requireAdmin(request, env)
   const body = await readJson(request)
   const business_name = String(body?.business_name || '').trim()
-  const email = String(body?.email || '').trim().toLowerCase()
+  const email = clean(body?.email)?.toLowerCase() ?? null
+  const username = clean(body?.username)?.toLowerCase() ?? null
+  const ref = clean(body?.ref)
+  const facebook = clean(body?.facebook)
   if (!business_name) throw new HttpError(400, 'business_name is required.')
-  if (!EMAIL_RE.test(email)) throw new HttpError(400, 'A valid email is required.')
+  if (!email && !username) throw new HttpError(400, 'An email or a username is required.')
+  if (email && !EMAIL_RE.test(email)) throw new HttpError(400, 'That email is not valid.')
+  if (username && !USERNAME_RE.test(username)) throw new HttpError(400, 'Usernames are 3 to 63 lowercase letters, digits and hyphens.')
 
-  const blocked = await env.DB.prepare('SELECT * FROM do_not_contact WHERE email = ?').bind(email).first()
-  if (blocked) throw new HttpError(409, `${email} is on the do-not-contact list (${blocked.reason || 'no reason given'}).`, { do_not_contact: true })
-  const existing = await env.DB.prepare('SELECT id FROM leads WHERE email = ?').bind(email).first()
-  if (existing) throw new HttpError(409, `${email} already has an account (lead ${existing.id}). Use add-demo.`, { lead_id: existing.id })
+  const blocked = await findDoNotContact(env, { email, facebook, ref })
+  if (blocked) throw new HttpError(409, `${business_name} is on the do-not-contact list (${blocked.reason || 'no reason given'}).`, { do_not_contact: true })
+  const existing = await env.DB.prepare(
+    'SELECT id FROM leads WHERE (?1 IS NOT NULL AND email = ?1) OR (?2 IS NOT NULL AND username = ?2) OR (?3 IS NOT NULL AND ref = ?3)',
+  ).bind(email, username, ref).first()
+  if (existing) throw new HttpError(409, `${business_name} already has an account (lead ${existing.id}). Add demos to it instead.`, { lead_id: existing.id })
 
   const password = generatePassword()
   const row = await env.DB.prepare(
-    `INSERT INTO leads (business_name, email, email_source, town, password_hash) VALUES (?, ?, ?, ?, ?) RETURNING *`,
-  ).bind(business_name, email, String(body?.email_source || ''), String(body?.town || ''), await hashPassword(password)).first()
+    `INSERT INTO leads (business_name, email, username, ref, facebook, email_source, town, password_hash)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+  ).bind(business_name, email, username, ref, facebook || '', String(body?.email_source || ''), String(body?.town || ''), await hashPassword(password)).first()
   return json({ lead: leadOut(row), password }, 201)
 }
 
@@ -146,6 +169,28 @@ export async function extendDemo(request, env, ctx, { id }) {
   return json(row)
 }
 
+// PATCH /api/admin/demos/:id/ { name?, description?, cover_path? }
+export async function updateDemo(request, env, ctx, { id }) {
+  await requireAdmin(request, env)
+  const d = await demo(env, id)
+  const body = await readJson(request)
+  const cover = body?.cover_path !== undefined ? (body.cover_path ? safePath(body.cover_path) : '') : d.cover_path
+  if (cover === null) throw new HttpError(400, 'cover_path is not a valid file path.')
+  const row = await env.DB.prepare('UPDATE demos SET name = ?, description = ?, cover_path = ? WHERE id = ? RETURNING *')
+    .bind(String(body?.name ?? d.name).trim() || d.name, String(body?.description ?? d.description).trim(), cover, d.id).first()
+  return json(row)
+}
+
+// DELETE /api/admin/demos/:id/files/ — clear a demo's files before uploading a new version.
+// Its id (and so the lead's link to it) stays the same.
+export async function clearDemoFiles(request, env, ctx, { id }) {
+  await requireAdmin(request, env)
+  const d = await demo(env, id)
+  await deleteDemoFiles(env, d.id)
+  await env.DB.prepare('DELETE FROM view_tokens WHERE demo_id = ?').bind(d.id).run()
+  return json(null, 204)
+}
+
 // DELETE /api/admin/demos/:id/
 export async function deleteDemo(request, env, ctx, { id }) {
   await requireAdmin(request, env)
@@ -162,7 +207,7 @@ export async function deleteDemo(request, env, ctx, { id }) {
 export async function listVisits(request, env) {
   await requireAdmin(request, env)
   const { results } = await env.DB.prepare(
-    `SELECT v.at, v.kind, l.id AS lead_id, l.business_name, l.email, d.id AS demo_id, d.name AS demo_name
+    `SELECT v.at, v.kind, l.id AS lead_id, l.ref, l.business_name, l.email, l.username, d.id AS demo_id, d.name AS demo_name
        FROM visits v JOIN leads l ON l.id = v.lead_id LEFT JOIN demos d ON d.id = v.demo_id
       WHERE v.at >= ? ORDER BY v.at DESC`,
   ).bind(since(new URL(request.url))).all()
@@ -184,15 +229,20 @@ export async function listDoNotContact(request, env) {
   return json(results)
 }
 
-// POST /api/admin/do-not-contact/ { email, business_name, reason } (e.g. from Paloma)
+// POST /api/admin/do-not-contact/ { email?, facebook?, ref?, business_name, reason } (e.g. from Paloma)
+// Adding someone who is already listed (by any of the three) changes nothing.
 export async function addDoNotContact(request, env) {
   await requireAdmin(request, env)
   const body = await readJson(request)
-  const email = String(body?.email || '').trim().toLowerCase()
-  if (!EMAIL_RE.test(email)) throw new HttpError(400, 'A valid email is required.')
+  const email = clean(body?.email)?.toLowerCase() ?? null
+  const facebook = clean(body?.facebook)
+  const ref = clean(body?.ref)
+  if (!email && !facebook && !ref) throw new HttpError(400, 'Give an email, facebook or ref.')
+  if (email && !EMAIL_RE.test(email)) throw new HttpError(400, 'That email is not valid.')
+  const existing = await findDoNotContact(env, { email, facebook, ref })
+  if (existing) return json(existing, 200)
   const row = await env.DB.prepare(
-    `INSERT INTO do_not_contact (business_name, email, reason) VALUES (?, ?, ?)
-     ON CONFLICT(email) DO UPDATE SET business_name = excluded.business_name, reason = excluded.reason RETURNING *`,
-  ).bind(String(body?.business_name || ''), email, String(body?.reason || '')).first()
+    'INSERT INTO do_not_contact (business_name, email, facebook, ref, reason) VALUES (?, ?, ?, ?, ?) RETURNING *',
+  ).bind(String(body?.business_name || ''), email, facebook, ref, String(body?.reason || '')).first()
   return json(row, 201)
 }

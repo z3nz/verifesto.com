@@ -9,7 +9,7 @@ import { publicDemo, isExpired, deleteDemoFiles, DEMO_PREFIX, VIEW_TOKEN_HOURS, 
 const PORTAL_HEADERS = { 'X-Robots-Tag': 'noindex, nofollow' }
 
 function profile(lead) {
-  return { email: lead.email, business_name: lead.business_name, chose_password: !!lead.password_changed_at }
+  return { email: lead.email, username: lead.username, business_name: lead.business_name, chose_password: !!lead.password_changed_at }
 }
 
 async function limit(env, binding, key) {
@@ -18,19 +18,19 @@ async function limit(env, binding, key) {
   if (!success) throw new HttpError(429, 'Too many attempts. Please wait a minute and try again.')
 }
 
-// POST /api/portal/login/ { email, password }
+// POST /api/portal/login/ { login, password } (login: email or username; "email" also accepted)
 export async function login(request, env) {
   checkOrigin(request, env)
   await limit(env, 'LOGIN_LIMITER', request.headers.get('cf-connecting-ip') || 'unknown')
   const body = await readJson(request)
-  const email = String(body?.email || '').trim().toLowerCase()
+  const login = String(body?.login ?? body?.email ?? '').trim().toLowerCase()
   const password = String(body?.password || '')
-  await limit(env, 'LOGIN_LIMITER', `email:${email}`)
+  await limit(env, 'LOGIN_LIMITER', `login:${login}`)
 
-  const lead = email && (await env.DB.prepare('SELECT * FROM leads WHERE email = ?').bind(email).first())
+  const lead = login && (await env.DB.prepare('SELECT * FROM leads WHERE email = ?1 OR username = ?1').bind(login).first())
   // Check a password even when there's no such account, so timing doesn't tell.
   const ok = await verifyPassword(password, lead?.password_hash || 'pbkdf2-sha256$100000$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')
-  if (!lead || !ok) throw new HttpError(401, "That email and password don't match. Check the email we sent you, or reply to it for help.")
+  if (!lead || !ok) throw new HttpError(401, "That sign-in and password don't match. Check the message we sent you, or reply to it for help.")
 
   const token = await createSession(env, lead.id)
   await env.DB.prepare("INSERT INTO visits (lead_id, kind) VALUES (?, 'login')").bind(lead.id).run()
@@ -140,9 +140,9 @@ export async function remove(request, env) {
     for (const d of results) await deleteDemoFiles(env, d.id)
     await env.DB.batch([
       env.DB.prepare(
-        `INSERT INTO do_not_contact (business_name, email, reason) VALUES (?, ?, 'removed their demos in the portal')
-         ON CONFLICT(email) DO UPDATE SET reason = excluded.reason`,
-      ).bind(lead.business_name, lead.email),
+        `INSERT OR IGNORE INTO do_not_contact (business_name, email, facebook, ref, reason)
+         VALUES (?, ?, NULLIF(?, ''), ?, 'removed their demos in the portal')`,
+      ).bind(lead.business_name, lead.email, lead.facebook, lead.ref),
       env.DB.prepare('DELETE FROM visits WHERE lead_id = ?').bind(lead.id),
       env.DB.prepare('DELETE FROM sessions WHERE lead_id = ?').bind(lead.id),
       env.DB.prepare('DELETE FROM view_tokens WHERE demo_id IN (SELECT id FROM demos WHERE lead_id = ?)').bind(lead.id),

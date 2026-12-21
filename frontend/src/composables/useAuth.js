@@ -28,9 +28,10 @@ export function useAuth() {
     return inflight
   }
 
-  async function login(email, password) {
+  // login: an email address, or a username for leads we reached on Facebook
+  async function login(login, password) {
     try {
-      const data = await api.post('/portal/login/', { email, password })
+      const data = await api.post('/portal/login/', { login, password })
       user.value = data
       unavailable.value = false
       return data

@@ -37,7 +37,7 @@ async function onSubmit() {
       <header class="text-center mb-10 animate-fade-in-up">
         <span class="chapter-label">Verifesto Studios</span>
         <h1 class="font-display text-3xl text-ink leading-tight">Client Portal</h1>
-        <p class="font-body text-sm text-ink-muted mt-3">Sign in with the email and password from our message to see what we made for you.</p>
+        <p class="font-body text-sm text-ink-muted mt-3">Sign in with the details from our message to see what we made for you.</p>
       </header>
 
       <div
@@ -56,17 +56,21 @@ async function onSubmit() {
         novalidate
       >
         <div class="form-group">
-          <label for="email" class="form-label">Email</label>
+          <label for="email" class="form-label">Email or username</label>
           <input
             id="email"
             v-model="email"
-            type="email"
-            autocomplete="email"
+            type="text"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
             required
             class="form-input"
             :class="{ 'form-input-error': error }"
             placeholder="you@example.com"
+            aria-describedby="login-hint"
           />
+          <p id="login-hint" class="mt-1.5 text-xs text-ink-muted">Use the email or username from our message.</p>
         </div>
 
         <div class="form-group">

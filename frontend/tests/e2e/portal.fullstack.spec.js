@@ -31,7 +31,7 @@ async function makeLead(request, email) {
 
 async function signIn(page, email, password) {
   await page.goto('/portal/login')
-  await page.locator('#email').fill(email)
+  await page.getByLabel("Email or username").fill(email)
   await page.locator('#password').fill(password)
   await page.getByRole('button', { name: 'Sign in' }).click()
 }
@@ -117,4 +117,59 @@ test('an expired demo says so, and offers a reply', async ({ page, request }) =>
   await page.goto(`/portal/demo/${a.demos[0].id}`)
   await expect(page.getByRole('heading', { name: 'This demo has expired.' })).toBeVisible()
   await expect(page.getByRole('main').getByRole('link', { name: 'Reply to Adam' })).toHaveAttribute('href', /^mailto:adam@verifesto\.com\?subject=About%20the%20concept%20for%20Joe/)
+})
+
+test('a lead reached on Facebook signs in with a username, and is found by Paloma’s ref', async ({ page, request }) => {
+  const slug = `pats-pizza-${Date.now()}`
+  const res = await request.post('/api/admin/leads/', {
+    headers: ADMIN,
+    data: { business_name: "Pat's Pizza", username: slug, ref: slug, facebook: `https://facebook.com/${slug}`, town: 'Auburn' },
+  })
+  expect(res.status()).toBe(201)
+  const { lead, password } = await res.json()
+  expect(lead.email).toBeNull()
+
+  const demo = await (await request.post(`/api/admin/leads/${lead.id}/demos/`, { headers: ADMIN, data: { name: 'Concept A' } })).json()
+  await request.put(`/api/admin/demos/${demo.id}/files/index.html`, { headers: ADMIN, data: Buffer.from('<h1>Version one</h1>') })
+  await request.post(`/api/admin/demos/${demo.id}/publish/`, { headers: ADMIN, data: {} })
+
+  const found = await (await request.get(`/api/admin/leads/?ref=${slug}`, { headers: ADMIN })).json()
+  expect(found.map((l) => l.id)).toEqual([lead.id])
+
+  await page.goto('/portal/login')
+  await page.getByLabel('Email or username').fill(slug.toUpperCase())
+  await page.locator('#password').fill(password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  const frame = page.frameLocator('iframe.demo-frame')
+  await expect(frame.getByRole('heading', { name: 'Version one' })).toBeVisible()
+
+  // Re-publish: same demo id (so the same link), new files and name
+  expect((await request.delete(`/api/admin/demos/${demo.id}/files/`, { headers: ADMIN })).status()).toBe(204)
+  await request.put(`/api/admin/demos/${demo.id}/files/index.html`, { headers: ADMIN, data: Buffer.from('<h1>Version two</h1>') })
+  await request.patch(`/api/admin/demos/${demo.id}/`, { headers: ADMIN, data: { name: 'Concept A, revised' } })
+  await request.post(`/api/admin/demos/${demo.id}/publish/`, { headers: ADMIN, data: {} })
+  await page.reload()
+  await expect(frame.getByRole('heading', { name: 'Version two' })).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`/portal/demo/${demo.id}$`))
+
+  // Removing everything lists them by Facebook page and ref, and blocks a new account
+  await page.getByRole('button', { name: /Remove/ }).click()
+  await page.getByRole('radio', { name: /Everything/ }).check()
+  await page.getByRole('button', { name: 'Remove', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Removed.')
+  const dnc = await (await request.get('/api/admin/do-not-contact/', { headers: ADMIN })).json()
+  expect(dnc.find((r) => r.ref === slug)).toMatchObject({ facebook: `https://facebook.com/${slug}`, email: null })
+  const again = await request.post('/api/admin/leads/', { headers: ADMIN, data: { business_name: "Pat's Pizza", username: `${slug}-2`, facebook: `https://facebook.com/${slug}` } })
+  expect(again.status()).toBe(409)
+  expect((await again.json()).do_not_contact).toBe(true)
+})
+
+test('Paloma can add to the do-not-contact list by ref, and adding twice is harmless', async ({ request }) => {
+  const ref = `lb-electrical-${Date.now()}`
+  const first = await request.post('/api/admin/do-not-contact/', { headers: ADMIN, data: { ref, business_name: 'LB Electrical', reason: 'asked not to be contacted' } })
+  expect(first.status()).toBe(201)
+  const second = await request.post('/api/admin/do-not-contact/', { headers: ADMIN, data: { ref, business_name: 'LB Electrical' } })
+  expect(second.status()).toBe(200)
+  const blocked = await request.post('/api/admin/leads/', { headers: ADMIN, data: { business_name: 'LB Electrical', username: ref, ref } })
+  expect(blocked.status()).toBe(409)
 })
