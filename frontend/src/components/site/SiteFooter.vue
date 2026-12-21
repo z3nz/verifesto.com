@@ -11,6 +11,7 @@ const year = new Date().getFullYear()
         <RouterLink to="/portfolio" class="hover:text-ink">Portfolio</RouterLink>
         <RouterLink to="/" class="hover:text-ink">Start a project</RouterLink>
         <RouterLink to="/portal/login" class="hover:text-ink">Client portal</RouterLink>
+        <RouterLink to="/privacy" class="hover:text-ink">Privacy</RouterLink>
         <a href="mailto:adam@verifesto.com" class="hover:text-ink">adam@verifesto.com</a>
       </nav>
     </div>
