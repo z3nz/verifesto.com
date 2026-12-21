@@ -2,6 +2,8 @@
 
 The studio's site at [verifesto.com](https://verifesto.com): the storybook intake form, the portfolio, and the client portal. The plan is in [PRD.md](PRD.md).
 
+Related projects: **paloma-lead-gen** (the lead workspace, which puts demos into the portal and reads visits back) and **paloma2** (the engine that runs its night jobs). See `CLAUDE.md` for how they connect.
+
 ## Stack
 
 Everything runs on one Cloudflare Worker, `verifesto-com`, in `frontend/`:
