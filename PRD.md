@@ -167,6 +167,7 @@ Decided 2026-12-20:
 - A lead can be shown several concepts (demos), not just one.
 - Never-contact list: the source of truth is the `do_not_contact` table in D1. "Remove everything" adds to it, `create-lead` refuses anyone on it, and Paloma reads and adds to it through the admin API (`GET`/`POST /api/admin/do-not-contact/`). paloma-lead-gen should check it before drafting any email (built 2026-12-20).
 - Demos are served to a sandboxed frame through a personal view link (`/d/<token>/`) that works for one demo for 2 hours and is only issued to the signed-in owner. The sandbox stops a demo's scripts from acting as the lead on verifesto.com (built 2026-12-20).
+- paloma-lead-gen is connected (2026-12-20, private repo z3nz/paloma-lead-gen): its lead page's "Put in the portal" publishes `demos/<slug>/<concept>/` folders through the admin API (account by published email, or by username for Facebook-only leads; ref = Paloma's slug), and its sync brings back visits, removals and inquiries, keeps never-contact in step both ways, and reads what Adam sent from adam@verifesto.com (read-only IMAP) to learn from his edits (`outreach/LESSONS.md`). Outreach drafts stay copy-and-paste; automatic Gmail drafts are a later nice-to-have.
 - Lead tooling: `pnpm lead` (create, add-demo, list, visits, inquiries, extend, reset-password, delete, dnc) over the admin API; the admin token lives in `~/.config/verifesto/admin-token`. `--json` output is for Paloma's morning digest (`pnpm lead visits --json`, `pnpm lead inquiries --json`).
 
 Open:
