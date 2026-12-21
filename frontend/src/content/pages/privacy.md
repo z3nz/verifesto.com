@@ -14,9 +14,9 @@ Verifesto Studios builds websites and apps. This page explains what we collect t
 
 ## When you tell us about a project
 
-If you fill in the form on our home page, we receive your name, your email address, and anything else you choose to add: a phone number, your company and the description of your project. We use it only to reply to you and to talk about your project. It is stored with our hosting provider and emailed to us, and you get a copy by email.
+If you fill in the form on our home page, we receive your name, your email address, and anything else you choose to add: a phone number, your company and the description of your project. We use it only to reply to you and to talk about your project. It is stored with our hosting provider and emailed to us, and we send you an email to say we received it.
 
-We keep it while we are talking about your project, and for up to two years after we last heard from you, unless you ask us to delete it sooner. If you become a client, we keep what we need to do the work and for our records.
+We keep it so we can look back on our conversations, and we delete it whenever you ask us to.
 
 If you email us instead, your message is kept in our mailbox in the same way.
 
@@ -35,7 +35,7 @@ A demo expires 30 days after we add it. You can remove it at any time with "Remo
 We use a small number of providers to run the site, and they handle information only to provide their service to us:
 
 - **Cloudflare** hosts the site and stores form submissions, accounts and demo files. Like any web host, it processes your IP address to deliver pages to you.
-- **An email delivery service** sends the copy of your project inquiry and our replies.
+- **Google Workspace** handles our email, including the emails about your inquiry and our replies.
 
 We may also disclose information if the law requires it.
 
