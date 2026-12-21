@@ -31,7 +31,7 @@ export default defineConfig({
     },
     {
       // Serves the last build from dist/, so it starts after the build above.
-      command: `rm -rf ${E2E_DB} && wrangler d1 migrations apply verifesto --local --persist-to ${E2E_DB} && wrangler dev --port ${API_PORT} --persist-to ${E2E_DB}`,
+      command: `rm -rf ${E2E_DB} && wrangler d1 migrations apply verifesto --local --persist-to ${E2E_DB} && wrangler dev --port ${API_PORT} --persist-to ${E2E_DB} --var ADMIN_TOKEN:e2e-admin-token`,
       url: `http://localhost:${API_PORT}`,
       reuseExistingServer: false,
       env: { WRANGLER_HIDE_BANNER: 'true', CI: '1' },

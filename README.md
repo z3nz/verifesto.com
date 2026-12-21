@@ -10,7 +10,7 @@ Everything runs on one Cloudflare Worker, `verifesto-com`, in `frontend/`:
 - **API:** `frontend/worker/`, at `verifesto.com/api/*` on the same origin. Data in Cloudflare D1 (`frontend/migrations/`).
 - **Content:** one markdown file per portfolio project in `frontend/src/content/projects/`, and per page in `frontend/src/content/pages/`, turned into data at build time.
 - `workers/www-redirect/`: a tiny Worker that redirects www.verifesto.com to verifesto.com.
-- `backend/`: the old Django API, no longer running. It will be removed once the portal moves to the Worker (V4).
+- Demo files for leads: Cloudflare R2 (`verifesto-demos`), only ever read through the Worker.
 
 ## Development
 
@@ -34,6 +34,21 @@ pnpm dev:api    # in another terminal: the Worker API on http://localhost:8787, 
 ### Portfolio projects
 
 Add `frontend/src/content/projects/<slug>.md` (copy an existing one), run `pnpm shots <slug>`, and check it with `pnpm dev`. A project with `draft: true` shows in `pnpm dev` and in tests, never in a production build.
+
+### Leads and demos
+
+`pnpm lead` creates lead accounts and uploads their demos through the admin API. The admin token is read from `~/.config/verifesto/admin-token` (or `VERIFESTO_ADMIN_TOKEN`), never from the repo.
+
+```bash
+pnpm lead create --business "Joe's Diner" --email joe@example.com --source "joesdiner.com contact page" \
+  --town "Salem, MA" --demo ../demos/joes-a --name "Concept A: warm and classic" --description "One line"
+pnpm lead add-demo joe@example.com --demo ../demos/joes-b --name "Concept B: modern"
+pnpm lead list            # leads, their demos and last visit
+pnpm lead visits          # sign-ins and demos opened in the last 24 hours (--json for Paloma)
+pnpm lead extend <demo id> --days 30
+```
+
+A demo is a folder with an `index.html`. If it has no `cover.webp`/`cover.png`, a cover screenshot is made. Each demo expires 30 days after it is added. Run `pnpm lead` for every command.
 
 ### Email
 

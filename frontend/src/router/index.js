@@ -7,8 +7,10 @@ const PortfolioView = () => import('../views/PortfolioView.vue')
 const ProjectView = () => import('../views/ProjectView.vue')
 const PrivacyView = () => import('../views/PrivacyView.vue')
 const PortalLogin = () => import('../views/PortalLogin.vue')
-const PortalDashboard = () => import('../views/PortalDashboard.vue')
-const PortalProject = () => import('../views/PortalProject.vue')
+const PortalHome = () => import('../views/PortalHome.vue')
+const PortalDemo = () => import('../views/PortalDemo.vue')
+const PortalPassword = () => import('../views/PortalPassword.vue')
+const PortalRemoved = () => import('../views/PortalRemoved.vue')
 
 const routes = [
   { path: '/', name: 'intake', component: IntakeView },
@@ -25,16 +27,25 @@ const routes = [
   {
     path: '/portal',
     name: 'portal-dashboard',
-    component: PortalDashboard,
+    component: PortalHome,
     meta: { portal: true, requiresAuth: true },
   },
   {
-    path: '/portal/project/:id',
-    name: 'portal-project',
-    component: PortalProject,
+    path: '/portal/demo/:id',
+    name: 'portal-demo',
+    component: PortalDemo,
     props: true,
     meta: { portal: true, requiresAuth: true },
   },
+  {
+    path: '/portal/password',
+    name: 'portal-password',
+    component: PortalPassword,
+    meta: { portal: true, requiresAuth: true },
+  },
+  { path: '/portal/removed', name: 'portal-removed', component: PortalRemoved },
+  // Links from the old Django portal
+  { path: '/portal/project/:id', redirect: '/portal' },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 

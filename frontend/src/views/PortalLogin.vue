@@ -8,7 +8,7 @@ const router = useRouter()
 const route = useRoute()
 const { login, unavailable } = useAuth()
 
-usePageMeta({ title: 'Client Portal · Verifesto Studios', description: 'Sign in to see the work Verifesto Studios has made for you.' })
+usePageMeta({ title: 'Client Portal · Verifesto Studios', description: 'Sign in to see the concepts Verifesto Studios made for you.' })
 
 const email = ref('')
 const password = ref('')
@@ -37,7 +37,7 @@ async function onSubmit() {
       <header class="text-center mb-10 animate-fade-in-up">
         <span class="chapter-label">Verifesto Studios</span>
         <h1 class="font-display text-3xl text-ink leading-tight">Client Portal</h1>
-        <p class="font-body text-sm text-ink-muted mt-3">Sign in to view your projects and demos.</p>
+        <p class="font-body text-sm text-ink-muted mt-3">Sign in with the email and password from our message to see what we made for you.</p>
       </header>
 
       <div
@@ -46,7 +46,7 @@ async function onSubmit() {
         role="status"
       >
         The client portal is temporarily unavailable. Please try again a little later, or email
-        <a href="mailto:hello@verifesto.com" class="text-verity hover:text-verity-deep underline">hello@verifesto.com</a>
+        <a href="mailto:adam@verifesto.com" class="text-verity hover:text-verity-deep underline">adam@verifesto.com</a>
         and we'll help.
       </div>
 
@@ -98,7 +98,7 @@ async function onSubmit() {
 
       <p class="text-center text-xs text-ink-muted mt-6 font-body">
         Trouble signing in? Email
-        <a href="mailto:hello@verifesto.com" class="text-verity hover:text-verity-deep">hello@verifesto.com</a>.
+        <a href="mailto:adam@verifesto.com" class="text-verity hover:text-verity-deep">adam@verifesto.com</a>.
       </p>
     </div>
   </div>

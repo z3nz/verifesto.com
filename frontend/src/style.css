@@ -533,4 +533,66 @@ textarea.form-input {
 @media (prefers-reduced-motion: reduce) {
   .project-card, .project-card:hover, .btn-secondary:hover, .cta-btn:hover { transform: none; transition: none; }
 }
+
+  /* ─── Portal ─────────────────────────────────────── */
+  .btn-danger {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; padding: 10px 18px; border-radius: 10px; border: none;
+    background: #a12a2a; color: white; font-family: var(--font-display); font-size: 0.9375rem; cursor: pointer;
+  }
+  .btn-danger:hover { background: #861f1f; }
+  .btn-danger:disabled { opacity: 0.6; cursor: not-allowed; }
+  .btn-danger:focus-visible { outline: 2px solid var(--color-verity); outline-offset: 3px; }
+
+  .remove-dialog {
+    width: min(32rem, calc(100vw - 2rem));
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: 18px;
+    background: white;
+    color: var(--color-ink);
+    box-shadow: 0 30px 80px -20px rgba(26, 26, 46, 0.45);
+  }
+  .remove-dialog::backdrop { background: rgba(26, 26, 46, 0.55); }
+  .remove-option {
+    display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px;
+    border: 1.5px solid var(--color-border); border-radius: 12px; cursor: pointer;
+  }
+  .remove-option:has(input:checked) { border-color: var(--color-ink); }
+  .remove-option input { margin-top: 4px; accent-color: var(--color-ink); }
+
+  /* Full-screen demo with a slim bar on top */
+  .demo-viewer { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--color-surface); }
+  .demo-bar {
+    flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    height: 52px; padding: 0 12px; background: var(--color-ink); color: rgba(255, 255, 255, 0.85);
+    font-size: 0.875rem;
+  }
+  .demo-bar-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .demo-bar-title strong { color: white; font-weight: 600; }
+  .demo-bar-icon { display: inline-flex; padding: 8px; border-radius: 8px; color: rgba(255, 255, 255, 0.8); }
+  .demo-bar-icon:hover { background: rgba(255, 255, 255, 0.1); color: white; }
+  .demo-bar-switch select {
+    max-width: 14rem; padding: 6px 28px 6px 10px; border-radius: 8px; font-size: 0.8125rem;
+    background: rgba(255, 255, 255, 0.1); color: white; border: 1px solid rgba(255, 255, 255, 0.2);
+  }
+  .demo-bar-switch option { color: var(--color-ink); }
+  .demo-bar-reply {
+    display: inline-flex; align-items: center; min-height: 36px; padding: 6px 14px; border-radius: 8px;
+    background: white; color: var(--color-ink); font-weight: 500; white-space: nowrap;
+  }
+  .demo-bar-reply:hover { background: var(--color-surface-2); }
+  .demo-bar-remove {
+    min-height: 36px; padding: 6px 10px; border-radius: 8px; color: rgba(255, 255, 255, 0.8);
+    background: none; border: none; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap;
+  }
+  .demo-bar-remove:hover { color: white; }
+  .demo-bar-icon:focus-visible, .demo-bar-reply:focus-visible, .demo-bar-remove:focus-visible, .demo-bar-switch select:focus-visible {
+    outline: 2px solid white; outline-offset: 2px;
+  }
+  .demo-stage { flex: 1; min-height: 0; position: relative; }
+  .demo-frame { width: 100%; height: 100%; border: 0; display: block; background: white; }
+  .demo-message { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2rem; }
 }
+

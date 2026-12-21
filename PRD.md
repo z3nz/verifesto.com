@@ -124,7 +124,7 @@ Decided 2026-12-20: **everything on Cloudflare, $0 a month at current scale.** R
 
 Why: one provider for hosting, data, files and automation; free tiers cover this site many times over; and Cloudflare has official MCP servers and an API that Paloma can drive for overnight work. The only likely cost is Workers Paid ($5 a month) if usage ever outgrows the free tier.
 
-Lead and demo creation (`create-lead`) is a small Node script that calls the API with an admin token kept outside the repo, so Paloma can run it without a browser.
+Lead and demo creation (`pnpm lead create`, built in V4) is a small Node script that calls the API with an admin token kept outside the repo, so Paloma can run it without a browser.
 
 ## 9. Verification gates
 
@@ -165,7 +165,9 @@ Decided 2026-12-20:
 - No old intake data to export: the Railway Postgres never held any.
 - Tooling: pnpm, Vitest and Playwright, on current releases.
 - A lead can be shown several concepts (demos), not just one.
-- The never-contact list lives in paloma-lead-gen. How the portal's "Remove this demo" feeds it is to be settled in V4.
+- Never-contact list: the source of truth is the `do_not_contact` table in D1. "Remove everything" adds to it, `create-lead` refuses anyone on it, and Paloma reads and adds to it through the admin API (`GET`/`POST /api/admin/do-not-contact/`). paloma-lead-gen should check it before drafting any email (built 2026-12-20).
+- Demos are served to a sandboxed frame through a personal view link (`/d/<token>/`) that works for one demo for 2 hours and is only issued to the signed-in owner. The sandbox stops a demo's scripts from acting as the lead on verifesto.com (built 2026-12-20).
+- Lead tooling: `pnpm lead` (create, add-demo, list, visits, inquiries, extend, reset-password, delete, dnc) over the admin API; the admin token lives in `~/.config/verifesto/admin-token`. `--json` output is for Paloma's morning digest (`pnpm lead visits --json`, `pnpm lead inquiries --json`).
 
 Open:
 1. Mailing address for the footer of lead emails (US law requires one for commercial email). A PO box or virtual mailbox works.
